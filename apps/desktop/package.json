@@ -31,7 +31,7 @@
     "@electron-toolkit/utils": "^4.0.0",
     "@pixiv/three-vrm": "^3.5.5",
     "three": "^0.186.1",
-    "ws": "^8.22.0"
+    "ws": "^8.23.0"
   },
   "devDependencies": {
     "@electron-toolkit/eslint-config-prettier": "^3.0.0",
