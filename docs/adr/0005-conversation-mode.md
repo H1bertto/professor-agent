@@ -1,6 +1,6 @@
 # ADR 0005: Conversation mode
 
-- **Status:** accepted
+- **Status:** accepted. [ADR 0006](0006-bilingual-voices.md) adds voices
 - **Date:** 2026-10-06
 
 ## Context

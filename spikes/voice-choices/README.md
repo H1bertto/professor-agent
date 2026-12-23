@@ -24,3 +24,5 @@ The answer is "Boa pergunta! Usamos *since* para o ponto de partida. Por exemplo
 ## Results
 
 The maintainer chose to offer all of them: Dora and Alex for the teacher, and Heart, Bella, Michael, Fenrir, Puck, and Adam for the native English voice. Dora and Heart stay the defaults.
+
+Later, F3 of Supertonic replaced Dora as the default: see [ADR 0006](../../docs/adr/0006-bilingual-voices.md).

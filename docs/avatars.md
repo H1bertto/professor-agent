@@ -6,8 +6,8 @@ Professor Agent shows either a 3D avatar (VRM) or a 2D avatar (PNGTuber). Pick o
 
 | Avatar | Type | Author | License |
 |---|---|---|---|
-| Professora (default) | 3D (VRM 1.0) | Humberto, made with VRoid Studio | [VRM Public License 1.0](https://vrm.dev/licenses/1.0/), credit required: may be shared as it is, but changed copies may not be shared ([details](../THIRD_PARTY_NOTICES.md#professora-3d-avatar)) |
-| Professor | 3D (VRM 1.0) | Hinttz, made with VRoid Studio | [VRM Public License 1.0](https://vrm.dev/licenses/1.0/): may be shared as it is, but changed copies may not be shared ([details](../THIRD_PARTY_NOTICES.md#professor-3d-avatar)) |
+| Professora (default) | 3D (VRM 1.0) | Humberto Vieira, made with VRoid Studio | [VRM Public License 1.0](https://vrm.dev/licenses/1.0/), credit required: may be shared as it is, but changed copies may not be shared ([details](../THIRD_PARTY_NOTICES.md#professora-3d-avatar)) |
+| Professor | 3D (VRM 1.0) | Humberto Vieira, made with VRoid Studio | [VRM Public License 1.0](https://vrm.dev/licenses/1.0/), credit required: may be changed and shared ([details](../THIRD_PARTY_NOTICES.md#professor-3d-avatar)) |
 | Hoot | 3D (VRM 1.0) | Professor Agent contributors | MIT, and the VRM Public License 1.0 with every use allowed |
 | Seed-san | 3D (VRM 1.0) | VirtualCast, Inc. | [VRM Public License 1.0](https://vrm.dev/licenses/1.0/), credit required |
 | Hoot | 2D (PNGTuber) | Professor Agent contributors | MIT |
@@ -34,6 +34,8 @@ The app copies the file into its data folder, so you can move or delete the orig
 - the standard expressions `happy`, `sad`, `angry`, `surprised`, and `relaxed`, the mouth shape `aa`, and `blink`;
 - the eye movement of the model, to look at the mouse;
 - the humanoid bones `head`, `neck`, `chest`, `spine`, the shoulders, and the upper arms, for the pose and the breathing.
+
+In avatars from VRoid Studio, the happy face is a laugh with closed eyes, and the surprised one opens the mouth. The app shows softer ones, with open eyes, so the avatar does not seem to shout while it speaks.
 
 ## Make a 3D avatar in VRoid Studio
 
