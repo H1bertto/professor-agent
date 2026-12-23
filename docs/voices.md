@@ -9,13 +9,13 @@ Voice needs the core's `voice` extra and an NVIDIA graphics card: see [`core/REA
 Open the settings window (tray menu > **Settings and credits**), and turn voice on. With **Speak the answers** on, you can choose:
 
 - **Teacher's voice:** who speaks Portuguese, and also English unless you choose a native voice.
-- **English words in the answers:** in the teacher's voice, or in a native English voice, which says English phrases and whole sentences.
+- **English words in the answers:** in the teacher's voice, or in a native English voice, which says English phrases and whole sentences. With F1 to F5 and M1 to M5, keep the teacher's voice, so one person says everything.
 - **Native English voice:** who that is.
 
 | Setting                                             | Voices                                                                                         |
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Teacher's voice, the same in Portuguese and English | **F3** (female, the default), M1 (male, recommended), F1, F2, F4, F5 (female), M2 to M5 (male) |
-| Teacher's voice, Portuguese only                    | Dora (female), Alex (male)                                                                     |
+| Teacher's voice, with another tone in English       | Dora (female), Alex (male)                                                                     |
 | Native English voice                                | **Heart** (female, the default), Bella (female), Michael, Fenrir, Puck, Adam (male)            |
 
 The voice and the avatar are separate settings. Professora goes with F3, and Professor goes with M1: see [avatars](avatars.md).
@@ -30,7 +30,13 @@ The settings offer eight of Kokoro's. To use another one, add it to the app as b
 
 ## Listen to a voice
 
-Kokoro lists [every voice, with a quality grade](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md). The first letter of the name is the language and the second is `f` for female or `m` for male: `pf_dora` is a Portuguese female voice, and `af_nicole` is an American one.
+To hear the bilingual voices, play the [demo](../apps/desktop/README.md#demo) with them, in `apps/desktop`. It does not change your settings:
+
+```bash
+npm run demo -- --teacher=f1 --student=m3
+```
+
+For the other voices, Kokoro lists [every voice, with a quality grade](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md). The first letter of the name is the language and the second is `f` for female or `m` for male: `pf_dora` is a Portuguese female voice, and `af_nicole` is an American one.
 
 Turn voice on in the app once, so the models are there. Then, from the root of the repository:
 
@@ -38,7 +44,7 @@ Turn voice on in the app once, so the models are there. Then, from the root of t
 uv run --project core --extra voice python spikes/voice-choices/generate.py --voice af_nicole
 ```
 
-It writes a WAV file to `spikes/voice-choices/output`. A Portuguese voice says the whole answer, as the teacher. Any other voice says the English phrase, after Dora. Without `--voice`, the script renders the eight voices the app offers.
+It writes a WAV file to `spikes/voice-choices/output`. A Portuguese voice says the whole answer, as the teacher. Any other voice says the English phrase, after Dora. Without `--voice`, the script renders the eight Kokoro voices the app offers.
 
 ## Add a Kokoro voice to the app
 
@@ -51,7 +57,7 @@ The name must be in four files. This example adds `af_nicole` as a native Englis
 
 Then add it to the list in [`protocol.md`](protocol.md) and to the table above, and run the checks of the core and the desktop. They fail when one of the first two files, or one of the last two, misses the voice. Restart the core and the app to use it.
 
-The teacher's voice must be a Portuguese one (`pf_` or `pm_`), because it reads Portuguese. Kokoro has three: Dora, Alex, and `pm_santa`, a Santa Claus character.
+A Kokoro teacher's voice must be a Portuguese one (`pf_` or `pm_`), because it reads Portuguese. Kokoro has three: Dora, Alex, and `pm_santa`, a Santa Claus character.
 
 ## Change the default voice
 
@@ -60,4 +66,4 @@ Change `teacherVoice` or `nativeVoice` in `DEFAULT_VOICE`, in [`apps/desktop/src
 ## What is not supported yet
 
 - **Voices from outside Kokoro and Supertonic**, such as cloned voices or other voice packs. The app has no import for them. Do not replace `voices-v1.0.bin`: when its size changes, the core downloads the original again.
-- **Other languages.** The teacher speaks Brazilian Portuguese and English, although Kokoro also has voices for Spanish, French, Italian, Japanese, and others.
+- **Other languages.** The teacher speaks Brazilian Portuguese and English, although Supertonic and Kokoro also speak Spanish, French, Italian, Japanese, and others.

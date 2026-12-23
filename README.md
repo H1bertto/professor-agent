@@ -8,14 +8,15 @@ A local, open source study tutor that lives on your desktop. It appears as a 2D 
 
 ## Why another AI avatar?
 
-Most open source AI avatar projects are companions. Professor Agent is built to teach. It knows your level, corrects you without breaking the flow of the conversation, writes on a board when voice is not enough, and remembers what you studied last time.
+Most open source AI avatar projects are companions. Professor Agent is built to teach. The goal is a teacher that knows your level, corrects you without breaking the flow of the conversation, writes on a board when voice is not enough, and remembers what you studied last time. Today you can already talk to it about any subject, and the [roadmap](docs/roadmap.md) shows what comes next.
 
 ## What works now
 
 - **Avatar overlay.** A VRM (3D) or PNGTuber-style (2D) character on top of any app. Clicks pass through everything except the avatar. Pick one of eight built-in teachers, such as Hoot, the owl mascot, or bring your own from VRoid Studio ([avatars](docs/avatars.md)).
-- **Voice conversation** in Brazilian Portuguese and English, and you can interrupt it at any time. Choose a female or male teacher ([voices](docs/voices.md)).
+- **Voice conversation** in Brazilian Portuguese and English, and you can interrupt it at any time. The teacher says both languages in the same voice, female or male ([voices](docs/voices.md)).
 - **Bring your own AI provider.** OpenAI, Anthropic, Google Gemini, OpenRouter, Groq, and other OpenAI-compatible APIs.
 - **Local speech.** Speech recognition and speech synthesis run on your computer. It needs an NVIDIA graphics card for now. Without one, you can still type your questions.
+- **A demo without an API key.** `npm run demo` plays a scripted conversation with the real avatar and voice ([more](apps/desktop/README.md#demo)).
 
 ## Planned
 
@@ -60,7 +61,7 @@ npm run dev
 
 Then open **Settings and credits** in the tray menu, and add the API key of your AI provider. To talk by voice, turn it on in the same window. The first time, the core downloads about 2.4 GB of speech models.
 
-To see it without an API key, run `npm run demo` in the second terminal instead: a scripted conversation, with the real avatar and voice ([more](apps/desktop/README.md#demo)).
+To see it without an API key, run `npm run demo` in the second terminal instead of `npm run dev`.
 
 Windows is the first target platform. Linux and macOS can work, but they are not tested yet. With WSL, the core can run inside it, but the desktop app must run on Windows: see [CONTRIBUTING.md](CONTRIBUTING.md#windows-and-wsl).
 
@@ -68,4 +69,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The avatars and the speech models have their own licenses: see the [third-party notices](THIRD_PARTY_NOTICES.md).

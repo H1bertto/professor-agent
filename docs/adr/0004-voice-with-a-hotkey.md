@@ -1,6 +1,6 @@
 # ADR 0004: Voice with a hotkey
 
-- **Status:** accepted
+- **Status:** accepted. [ADR 0006](0006-bilingual-voices.md) changes section 3, with new voices
 - **Date:** 2026-09-30
 
 ## Context

@@ -38,6 +38,8 @@ Professor Agent is built in small phases. Each phase ends with something that wo
 - [x] Interruptions: stop speaking, cancel generation, keep only what was heard in memory
 - [x] Listening, thinking, and speaking states on the avatar
 - [x] Male and female voices ([guide](voices.md)), and a talk hotkey the student can record
+- [x] Voices that say Portuguese and English alike ([ADR 0006](adr/0006-bilingual-voices.md))
+- [x] Scripted demo, to see the app without an API key ([guide](../apps/desktop/README.md#demo))
 - [ ] Speaker fallback: higher VAD threshold or half duplex while the avatar speaks (moved to a later phase: conversation mode needs headphones for now)
 
 ### Phase 5: Professor v1
@@ -60,6 +62,6 @@ Professor Agent is built in small phases. Each phase ends with something that wo
 - Study from your own material (PDF and notes)
 - Screen context: ask about what you are reading or watching
 - Custom wake words
-- Same voice in every language
+- More languages than Portuguese and English
 - Avatar generated from an image
 - Online avatar gallery, with free VRM models such as the ones listed by [Open Source Avatars](https://opensourceavatars.com)

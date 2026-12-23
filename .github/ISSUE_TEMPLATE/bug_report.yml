@@ -19,7 +19,7 @@ body:
       label: Steps to reproduce
       placeholder: |
         1. Open the app
-        2. Start a conversation lesson
+        2. Ask a question by voice
         3. ...
     validations:
       required: true

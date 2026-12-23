@@ -88,4 +88,4 @@ Significant technical decisions are recorded as ADRs in [`docs/adr`](docs/adr). 
 
 ## Code and docs language
 
-Code, comments, commit messages, and docs are written in English. User-facing text is translated, starting with English and Brazilian Portuguese.
+Code, comments, commit messages, and docs are written in English. The app's own text is in English for now, and a Brazilian Portuguese translation is welcome. The README has a [Portuguese version](README.pt-BR.md): when you change one, change the other.

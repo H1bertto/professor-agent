@@ -9,8 +9,8 @@ Version 2 added voice: audio frames, the `voice` settings in `configure`, listen
 ## Security
 
 - The core listens on `127.0.0.1` only.
-- The core refuses any connection that sends an `Origin` header. Browsers always send one, so web pages cannot reach the core. The desktop app connects from the Electron main process, which does not.
-- When the core runs with `PROFESSOR_CORE_TOKEN`, the `hello` message must carry the same token. The desktop app starts the core with a fresh token. In development, set the same variable on both sides, or leave it unset.
+- The core refuses any connection that sends an `Origin` header. Browsers always send one, so web pages cannot reach the core. The desktop app connects from the Electron main process, which does not. The [demo](../apps/desktop/README.md#demo), served over HTTP at `/demo`, refuses web pages in the same way.
+- When the core runs with `PROFESSOR_CORE_TOKEN`, the `hello` message must carry the same token. For now you start the core yourself, so set the same variable on both sides, or leave it unset. When the installer brings the core along, the app will start it with a fresh token.
 - The API key travels only inside `configure` and `provider.test`, over this local connection. The core keeps it in memory and never logs it.
 - Microphone audio goes only to the core, which turns it into text on this computer. Only the text goes to the AI provider.
 
@@ -22,7 +22,6 @@ Version 2 added voice: audio frames, the `voice` settings in `configure`, listen
 4. A spoken question starts with `listen.start` and microphone frames. The core stops listening when the student is silent, when the desktop sends `listen.stop`, or after a time limit, and says so with `listen.end`. It then sends the `transcript` and answers like a typed question.
 5. With `speakAnswers` on, the answer also comes as speech: `speech.start`, then for each part a `speech.segment` followed by its speech frames, and one `speech.end`.
 6. Only one response runs at a time. A new question cancels the running one, which ends with `response.end` and reason `cancelled`. `response.cancel` does the same without a new question, and also stops a listening in progress. When the student cuts off a spoken answer, the core keeps in the history only the parts that `speech.heard` reported.
-
 7. In conversation mode the microphone stays open, see [Conversation mode](#conversation-mode).
 
 Responses, listening, and speech all use the id of the question that started them: the `user.text` id, the `listen.start` id, or the `turn.start` id.
@@ -63,7 +62,7 @@ Frames carry no id. Microphone frames belong to the listening between `listen.st
 - `speakAnswers` also speaks the answers, including answers to typed questions.
 - `spokenLanguage` is `auto`, `pt`, or `en`: the language the student speaks. `auto` detects it, choosing only between Portuguese and English.
 - `englishVoice` is `teacher` (the teacher's own voice says English words with English pronunciation) or `native` (a native English voice says English phrases and sentences).
-- `teacherVoice` is `f1` to `f5` or `m1` to `m5`, which say Portuguese and English in one voice, or `dora` or `alex`, Kokoro's Portuguese voices.
+- `teacherVoice` is `f1` to `f5` or `m1` to `m5`, which say Portuguese and English alike, or `dora` or `alex`, Kokoro's Portuguese voices.
 - `nativeVoice` is `heart`, `bella`, `michael`, `fenrir`, `puck`, or `adam`, the native English voice.
 
 ## Core to desktop
