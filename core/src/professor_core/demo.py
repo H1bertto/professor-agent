@@ -50,7 +50,7 @@ SCRIPT = (
         "quando uma coisa é fácil demais. Por exemplo: <en>That test was a piece of cake!</en>",
     ),
     Turn(
-        "Adorei! E dá pra usar no trabalho?",
+        "Que legal! E dá pra usar no trabalho?",
         "pt",
         "[happy] Dá sim! Só que é informal, então usa mais com os colegas. "
         "Agora é com você: como é que você ia dizer que a entrevista foi moleza?",
@@ -72,7 +72,7 @@ SCRIPT = (
         "[happy] Well, you just used it perfectly, so your grammar is better than you think!",
     ),
     Turn(
-        "Valeu, prof! Amanhã tem mais?",
+        "Adorei a aula! Amanhã tem mais?",
         "pt",
         "[relaxed] Com certeza! Amanhã eu te ensino mais uma. Até lá, <en>have a great day!</en>",
     ),

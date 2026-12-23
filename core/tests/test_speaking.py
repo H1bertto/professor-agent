@@ -20,6 +20,7 @@ from professor_core.protocol import (
 )
 from professor_core.speaking import (
     FRAME_SAMPLES,
+    HISS_WINDOW,
     NATIVE_ENGLISH_VOICE,
     NATIVE_VOICES,
     SPEECH_SAMPLE_RATE,
@@ -34,6 +35,7 @@ from professor_core.speaking import (
     render_sentence,
     voices_for,
     with_even_pause,
+    without_final_hiss,
 )
 
 
@@ -63,6 +65,23 @@ def test_a_short_sentence_is_said_with_the_next_one() -> None:
     assert texts([splitter.flush()]) == ["Tchau!"]
 
 
+def test_sentences_that_go_out_together_keep_a_pause_between_them() -> None:
+    kokoro = FakeKokoro()
+    parts = render_sentence(kokoro, [Piece("Claro! Usamos since aqui. ", "pt")], "teacher")
+    assert [part.text for part in parts] == ["Claro!", "Usamos since aqui."]
+
+
+def test_cuts_the_hiss_after_a_vowel_only() -> None:
+    time = np.arange(SPEECH_SAMPLE_RATE // 2) / SPEECH_SAMPLE_RATE
+    vowel = (0.3 * np.sin(2 * np.pi * 200 * time)).astype(np.float32)
+    hiss = (0.05 * np.sin(2 * np.pi * 6000 * time[:2400])).astype(np.float32)
+    said = np.concatenate([vowel, hiss])
+
+    assert abs(len(without_final_hiss(said, "bˈɔɾæ!")) - len(vowel)) <= HISS_WINDOW
+    assert len(without_final_hiss(said, "nˈɔsʊs livɾʊs.")) == len(said)
+    assert len(without_final_hiss(vowel, "bˈɔɾæ!")) == len(vowel)
+
+
 def test_an_even_pause_replaces_the_silence_around_the_speech() -> None:
     speech = np.full(SPEECH_SAMPLE_RATE, 0.5, dtype=np.float32)
     silence = np.zeros(SPEECH_SAMPLE_RATE, dtype=np.float32)
@@ -71,7 +90,7 @@ def test_an_even_pause_replaces_the_silence_around_the_speech() -> None:
     def seconds(text: str) -> float:
         return round(len(with_even_pause(said, text)) / SPEECH_SAMPLE_RATE, 1)
 
-    assert seconds("Claro!") == 1.2
+    assert seconds("Claro!") == 1.4
     assert seconds("Por exemplo:") == 1.1
     assert seconds("Usamos") == 1.1
     assert len(with_even_pause(silence, "...")) == len(silence)

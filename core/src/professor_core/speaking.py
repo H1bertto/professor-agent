@@ -45,14 +45,17 @@ KOKORO_LANGUAGES: dict[SpokenLanguage, str] = {"pt": "pt-br", "en": "en-us"}
 FRAME_SAMPLES = SPEECH_SAMPLE_RATE // 5
 # The first sentence may stop at a comma once it is this long, so speech starts sooner.
 FIRST_CLAUSE_MIN_CHARS = 25
-# A shorter sentence, such as "Claro!", waits for the next one, and they are said in one breath.
-# Alone, it ended before the next sentence was ready, which left a long pause after the "!".
+# A shorter sentence, such as "Claro!", waits for the next one, and they go out together. Alone, it
+# ended before the next sentence was ready, which left a long pause after the "!".
 SHORT_SENTENCE_CHARS = 20
 # Kokoro leaves an uneven silence around each part, so it is cut and these pauses replace it.
 QUIET_LEVEL = 0.01
-SENTENCE_PAUSE_S = 0.2
+SENTENCE_PAUSE_S = 0.4
 CLAUSE_PAUSE_S = 0.08
 VOICE_CHANGE_PAUSE_S = 0.04
+# The hiss Kokoro adds to the end of short sentences: at most this long, and found in 20 ms steps.
+MAX_HISS_SAMPLES = SPEECH_SAMPLE_RATE // 4
+HISS_WINDOW = SPEECH_SAMPLE_RATE // 50
 # With the native English voice, only English this long, or a whole English sentence, changes
 # voice. Rendered alone, a short Portuguese piece came out slower and lower (59 ms per phoneme,
 # against 44 in one pass), so single English words stay in the teacher's voice.
@@ -68,6 +71,8 @@ SendAudio = Callable[[bytes], Awaitable[None]]
 _SENTENCE_END = re.compile(r"[.!?…]+[\"')\]]*\s+|\n+")
 _CLAUSE_END = re.compile(r",\s+")
 _HAS_WORDS = re.compile(r"\w")
+# Phonemes that end in a vowel or a nasal, before any punctuation.
+_ENDS_OPEN = re.compile(r"[aeiouyæɐɑəɛɪɔʊʌmnŋɲ]\u0303?[^\w]*$")
 
 
 @dataclass(frozen=True)
@@ -148,8 +153,22 @@ def voices_for(config: VoiceConfig) -> Voices:
 def render_sentence(
     kokoro: Any, pieces: list[Piece], english_voice: EnglishVoice, voices: Voices = DEFAULT_VOICES
 ) -> list[SpokenPart]:
-    """The audio for one sentence. Blocks while Kokoro runs, so call it from a thread."""
-    pieces = _merge_pieces(pieces)
+    """The audio for what the splitter hands out: a sentence, or a short one and the next.
+
+    Each sentence is rendered on its own, because in one pass Kokoro hardly stops between them.
+    Blocks while Kokoro runs, so call it from a thread.
+    """
+    parts = []
+    rest = _merge_pieces(pieces)
+    while match := _SENTENCE_END.search("".join(piece.text for piece in rest)):
+        sentence, rest = _split_pieces(rest, match.end())
+        parts += _render_one(kokoro, sentence, english_voice, voices)
+    return parts + _render_one(kokoro, rest, english_voice, voices)
+
+
+def _render_one(
+    kokoro: Any, pieces: list[Piece], english_voice: EnglishVoice, voices: Voices
+) -> list[SpokenPart]:
     if not _has_words(pieces):
         return []
     if english_voice == "teacher":
@@ -179,7 +198,35 @@ def _in_teacher_voice(kokoro: Any, pieces: list[Piece], voice: str) -> SpokenPar
     )
     samples, _ = kokoro.create(phonemes, voice=voice, is_phonemes=True)
     text = _text(pieces)
+    samples = without_final_hiss(samples, phonemes)
     return SpokenPart(text, _main(pieces), with_even_pause(samples, text))
+
+
+def without_final_hiss(samples: np.ndarray, phonemes: str) -> np.ndarray:
+    """Cuts the hiss Kokoro adds after a short sentence, which made "Bora!" sound like "Boras".
+
+    Only after a vowel or a nasal, where no hiss belongs.
+    """
+    if not _ENDS_OPEN.search(phonemes):
+        return samples
+    loud = np.flatnonzero(np.abs(samples) > QUIET_LEVEL)
+    end = int(loud[-1]) + 1 if loud.size else 0
+    first = max(end - MAX_HISS_SAMPLES, HISS_WINDOW)
+    cut = end
+    while cut > first and _is_hiss(samples[cut - HISS_WINDOW : cut]):
+        cut -= HISS_WINDOW // 2
+    if cut == end:
+        return samples
+    kept = samples[:cut].copy()
+    kept[-HISS_WINDOW:] *= np.linspace(1, 0, HISS_WINDOW, dtype=kept.dtype)
+    return kept
+
+
+def _is_hiss(window: np.ndarray) -> bool:
+    """Whether much of the sound is above 3 kHz, where voiced sounds have little."""
+    power = np.abs(np.fft.rfft(window * np.hanning(len(window)))) ** 2
+    high = power[3000 * len(window) // SPEECH_SAMPLE_RATE :].sum()
+    return bool(high > 0.2 * power.sum())
 
 
 def with_even_pause(samples: np.ndarray, text: str) -> np.ndarray:
