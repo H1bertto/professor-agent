@@ -24,7 +24,7 @@ export function devVoiceOverride(env = process.env): VoiceConfig | null {
     speakAnswers: true,
     spokenLanguage: 'auto',
     englishVoice: voice === 'native' ? 'native' : 'teacher',
-    teacherVoice: 'dora',
+    teacherVoice: 'f3',
     nativeVoice: 'heart'
   }
 }

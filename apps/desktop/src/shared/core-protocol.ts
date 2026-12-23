@@ -38,12 +38,13 @@ export interface VoiceConfig {
 
 /** Dora and Alex are Kokoro's. The others say Portuguese and English in one voice. */
 export const TEACHER_VOICES = [
+  // The recommended ones come first in the settings.
+  'f3',
+  'm1',
   'f1',
   'f2',
-  'f3',
   'f4',
   'f5',
-  'm1',
   'm2',
   'm3',
   'm4',
@@ -60,7 +61,7 @@ export const VOICE_OFF: VoiceConfig = {
   speakAnswers: false,
   spokenLanguage: 'auto',
   englishVoice: 'teacher',
-  teacherVoice: 'dora',
+  teacherVoice: 'f3',
   nativeVoice: 'heart'
 }
 

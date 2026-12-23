@@ -45,7 +45,7 @@ export const DEFAULT_VOICE: VoiceConfig = {
   speakAnswers: true,
   spokenLanguage: 'auto',
   englishVoice: 'teacher',
-  teacherVoice: 'dora',
+  teacherVoice: 'f3',
   nativeVoice: 'heart'
 }
 

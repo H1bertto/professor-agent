@@ -12,13 +12,13 @@ Open the settings window (tray menu > **Settings and credits**), and turn voice 
 - **English words in the answers:** in the teacher's voice, or in a native English voice, which says English phrases and whole sentences.
 - **Native English voice:** who that is.
 
-| Setting                                             | Voices                                                                              |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Teacher's voice, the same in Portuguese and English | F1 to F5 (female), M1 to M5 (male)                                                  |
-| Teacher's voice, Portuguese only                    | **Dora** (female, the default), Alex (male)                                         |
-| Native English voice                                | **Heart** (female, the default), Bella (female), Michael, Fenrir, Puck, Adam (male) |
+| Setting                                             | Voices                                                                                         |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Teacher's voice, the same in Portuguese and English | **F3** (female, the default), M1 (male, recommended), F1, F2, F4, F5 (female), M2 to M5 (male) |
+| Teacher's voice, Portuguese only                    | Dora (female), Alex (male)                                                                     |
+| Native English voice                                | **Heart** (female, the default), Bella (female), Michael, Fenrir, Puck, Adam (male)            |
 
-The voice and the avatar are separate settings. Professora goes with Dora, and Professor goes with Alex: see [avatars](avatars.md).
+The voice and the avatar are separate settings. Professora goes with F3, and Professor goes with M1: see [avatars](avatars.md).
 
 ## Downloads
 

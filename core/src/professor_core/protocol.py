@@ -137,7 +137,7 @@ VOICE_OFF = VoiceConfig(
     speak_answers=False,
     spoken_language="auto",
     english_voice="teacher",
-    teacher_voice="dora",
+    teacher_voice="f3",
     native_voice="heart",
 )
 

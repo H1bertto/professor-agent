@@ -45,7 +45,7 @@ export const BUILTIN_AVATARS: readonly BuiltinAvatar[] = [
   }
 ]
 
-/** She matches Dora, the default teacher voice. */
+/** She matches F3, the default teacher voice. */
 const DEFAULT_AVATAR = BUILTIN_AVATARS.find((item) => item.id === 'builtin:professora')!
 
 export function findBuiltinAvatar(id: string): AvatarChoice | null {
