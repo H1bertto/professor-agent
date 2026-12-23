@@ -27,8 +27,8 @@ from professor_core.speaking import (
 )
 from professor_core.speech_models import VoiceEngine
 
-# Long enough to see the avatar think, and short enough for a video.
-THINKING_S = 1.5
+# With the second or so the voice needs to start, long enough to see the avatar think.
+THINKING_S = 0.8
 # As quick as a good provider, so the speech never waits for the text.
 WORD_S = 0.05
 
