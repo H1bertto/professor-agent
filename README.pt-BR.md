@@ -4,7 +4,7 @@ Um professor de estudos local e open source que fica na sua área de trabalho. E
 
 [Read in English](README.md)
 
-> **Status:** início do desenvolvimento. O avatar sobreposto, o chat por texto com o seu próprio provedor de IA, a voz com atalho e o modo conversa já funcionam em builds de desenvolvimento, e as aulas com memória vêm a seguir. Ainda não tem nada para instalar. Acompanhe pelo [roadmap](docs/roadmap.md).
+> **Status:** a base está pronta para usar no Windows. O avatar, o chat por texto com o seu próprio provedor de IA, a voz e o modo conversa já funcionam. O app roda a partir do código, em dois terminais: veja [Como rodar](#como-rodar). As aulas com memória vêm a seguir, no [roadmap](docs/roadmap.md).
 
 ## Por que mais um avatar com IA?
 
@@ -24,7 +24,7 @@ A maioria dos projetos open source de avatar com IA é de companhia. O Professor
 - **Modo tutor para qualquer assunto**, com uma lousa para anotações, fórmulas e código.
 - **Memória de progresso** guardada no seu computador: sessões, vocabulário novo e erros que se repetem.
 - **LLMs locais**, como Ollama e LM Studio.
-- **Um instalador para Windows.** Por enquanto, o app roda a partir do código.
+- **Um instalador para Windows**, para quem não usa terminal.
 
 ## Como funciona
 
@@ -41,9 +41,16 @@ Eles conversam por WebSocket em `localhost`. Os motivos dessas escolhas estão n
 
 Seu áudio e suas transcrições ficam no seu computador. O único dado que sai dele é o que vai para o provedor de IA que você configurou, com a sua própria chave.
 
-## Desenvolvimento
+## Como rodar
 
-Você precisa do Node.js 22.12 ou mais novo e do [uv](https://docs.astral.sh/uv/), que instala a versão certa do Python. O app tem duas partes, então use dois terminais, os dois na raiz do repositório.
+Você precisa do [Git](https://git-scm.com), do [Node.js](https://nodejs.org) 22.12 ou mais novo e do [uv](https://docs.astral.sh/uv/), que instala a versão certa do Python. O app tem duas partes, então use dois terminais.
+
+```bash
+git clone https://github.com/H1bertto/professor-agent.git
+cd professor-agent
+```
+
+Abra os dois terminais nessa pasta.
 
 ```bash
 # Terminal 1: o core em Python
@@ -63,7 +70,9 @@ Depois abra **Settings and credits** no menu da bandeja e coloque a chave do seu
 
 O Windows é a primeira plataforma. Linux e macOS podem funcionar, mas ainda não foram testados. Com WSL, o core pode rodar dentro dele, mas o app precisa rodar no Windows.
 
-Antes de abrir um pull request, veja o [CONTRIBUTING.md](CONTRIBUTING.md), em inglês. Issues e pull requests em português são bem-vindos.
+## Como contribuir
+
+Ideias, relatos de bugs e pull requests são bem-vindos, em português ou inglês. Comece pelo [CONTRIBUTING.md](CONTRIBUTING.md), em inglês.
 
 ## Licença
 
