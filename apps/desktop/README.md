@@ -41,6 +41,8 @@ These environment variables only work outside the packaged app:
 | `PROFESSOR_CAPTURE_OVERLAY=<file.png>`        | Saves what the overlay draws, 2 seconds after the avatar loads                |
 | `PROFESSOR_CAPTURE_SCREEN=<file.png>`         | Saves the screen area under the overlay, to check transparency                |
 | `PROFESSOR_CAPTURE_BUBBLE=<file.png>`         | Saves what the answer bubble draws                                            |
+| `PROFESSOR_CAPTURE_SETTINGS=<file.png>`       | Opens the settings window and saves what it draws                             |
+| `PROFESSOR_CAPTURE_POSES=happy,talking`       | With `PROFESSOR_CAPTURE_OVERLAY`, also saves the avatar in each pose          |
 | `PROFESSOR_CAPTURE_DELAY_MS=<ms>`             | Waits this long after the avatar loads before the captures                    |
 | `PROFESSOR_CAPTURE_EXIT=1`                    | Quits after the captures                                                      |
 | `PROFESSOR_DEV_VOICE=teacher` or `native`     | Turns voice on, with that English voice, without saving it                    |
@@ -68,7 +70,7 @@ The model `slow-model` streams a longer answer slowly, to watch the streaming.
 
 With the core's voice extra, the same fake provider checks the whole voice path without a microphone: set `PROFESSOR_DEV_VOICE=teacher`, `PROFESSOR_DEV_MIC_FILE` to a recorded question, `PROFESSOR_DEV_TALK=1`, and `PROFESSOR_CAPTURE_SPEECH` to the WAV file to save.
 
-`npm run generate:avatars` redraws the built-in 2D avatars, Chalk, Lia, Theo, and Hoot, from [`scripts/generate-2d-avatars.mts`](scripts/generate-2d-avatars.mts). Each character is in [`scripts/avatars`](scripts/avatars).
+`npm run generate:avatars` redraws the built-in 2D avatars, Chalk, Lia, Theo, and Hoot, from [`scripts/generate-2d-avatars.mts`](scripts/generate-2d-avatars.mts). It also builds Hoot 3D, with [`scripts/generate-hoot-vrm.mts`](scripts/generate-hoot-vrm.mts). Each 2D character is in [`scripts/avatars`](scripts/avatars).
 
 ## Checks
 
