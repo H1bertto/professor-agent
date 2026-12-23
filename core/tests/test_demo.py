@@ -73,3 +73,12 @@ def test_says_the_questions_once_voice_is_ready() -> None:
     # One voice for both languages, and never the teacher's.
     assert set(FakeKokoro.voices) == {"pm_alex"}
     assert client.get("/demo/questions/99.wav").status_code == 404
+
+
+@pytest.mark.parametrize("header", ["Origin", "Sec-Fetch-Site"])
+def test_refuses_web_pages(header: str) -> None:
+    client = TestClient(create_app())
+    headers = {header: "https://example.com"}
+    assert client.get("/demo/script", headers=headers).status_code == 403
+    assert client.get("/demo/questions/0.wav", headers=headers).status_code == 403
+    assert client.post("/demo/v1/chat/completions", headers=headers, json={}).status_code == 403

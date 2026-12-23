@@ -13,7 +13,7 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response, StreamingResponse
 
 from professor_core.protocol import VOICE_OFF, SpokenLanguage, TeacherVoice
@@ -88,8 +88,15 @@ def answer_for(messages: list[dict[str, Any]]) -> str:
     return SCRIPT[(max(asked, 1) - 1) % len(SCRIPT)].answer
 
 
+def refuse_browsers(request: Request) -> None:
+    """As the WebSocket does, so no web page can make the core speak. Browsers always say where a
+    request comes from, in one of these headers. The desktop and the core itself do not."""
+    if "origin" in request.headers or "sec-fetch-site" in request.headers:
+        raise HTTPException(403, "The demo is only for the desktop app.")
+
+
 def demo_router(engine: VoiceEngine) -> APIRouter:
-    router = APIRouter(prefix="/demo")
+    router = APIRouter(prefix="/demo", dependencies=[Depends(refuse_browsers)])
 
     @router.get("/script")
     async def script() -> dict[str, list[str]]:
