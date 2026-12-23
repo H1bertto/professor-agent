@@ -128,7 +128,7 @@ def test_a_full_answer(client: TestClient, fake_provider: FakeProvider) -> None:
     segments = [s for m in messages if m["type"] == "response.delta" for s in m["segments"]]
     assert (
         "".join(s["text"] for s in segments)
-        == "Boa pergunta! Usamos since para o ponto de partida."
+        == "Essa é uma boa pergunta! Usamos since para o ponto de partida."
     )
     assert {"text": "since", "lang": "en"} in segments
     socket.__exit__(None, None, None)

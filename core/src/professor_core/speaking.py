@@ -45,6 +45,14 @@ KOKORO_LANGUAGES: dict[SpokenLanguage, str] = {"pt": "pt-br", "en": "en-us"}
 FRAME_SAMPLES = SPEECH_SAMPLE_RATE // 5
 # The first sentence may stop at a comma once it is this long, so speech starts sooner.
 FIRST_CLAUSE_MIN_CHARS = 25
+# A shorter sentence, such as "Claro!", waits for the next one, and they are said in one breath.
+# Alone, it ended before the next sentence was ready, which left a long pause after the "!".
+SHORT_SENTENCE_CHARS = 20
+# Kokoro leaves an uneven silence around each part, so it is cut and these pauses replace it.
+QUIET_LEVEL = 0.01
+SENTENCE_PAUSE_S = 0.2
+CLAUSE_PAUSE_S = 0.08
+VOICE_CHANGE_PAUSE_S = 0.04
 # With the native English voice, only English this long, or a whole English sentence, changes
 # voice. Rendered alone, a short Portuguese piece came out slower and lower (59 ms per phoneme,
 # against 44 in one pass), so single English words stay in the teacher's voice.
@@ -90,8 +98,9 @@ class SentenceSplitter:
 
     def _next_cut(self) -> int | None:
         text = "".join(piece.text for piece in self._pieces)
-        if match := _SENTENCE_END.search(text):
-            return match.end()
+        for match in _SENTENCE_END.finditer(text):
+            if len(text[: match.end()].strip()) >= SHORT_SENTENCE_CHARS:
+                return match.end()
         if self._first and (match := _CLAUSE_END.search(text, FIRST_CLAUSE_MIN_CHARS)):
             return match.end()
         return None
@@ -153,7 +162,7 @@ def render_sentence(
         if native:
             text = _text(run)
             samples, _ = kokoro.create(text, voice=voices.native, lang=KOKORO_LANGUAGES["en"])
-            parts.append(SpokenPart(text, "en", samples))
+            parts.append(SpokenPart(text, "en", with_even_pause(samples, text)))
         elif _has_words(run):
             parts.append(_in_teacher_voice(kokoro, run, voices.teacher))
     return parts
@@ -167,7 +176,25 @@ def _in_teacher_voice(kokoro: Any, pieces: list[Piece], voice: str) -> SpokenPar
         for piece in pieces
     )
     samples, _ = kokoro.create(phonemes, voice=voice, is_phonemes=True)
-    return SpokenPart(_text(pieces), _main(pieces), samples)
+    text = _text(pieces)
+    return SpokenPart(text, _main(pieces), with_even_pause(samples, text))
+
+
+def with_even_pause(samples: np.ndarray, text: str) -> np.ndarray:
+    """The speech without the silence around it, and then the pause its last mark asks for."""
+    loud = np.flatnonzero(np.abs(samples) > QUIET_LEVEL)
+    if loud.size == 0:
+        return samples
+    # A little is kept at each side, so soft sounds such as "s" are not cut.
+    margin = SPEECH_SAMPLE_RATE // 50
+    speech = samples[max(loud[0] - margin, 0) : loud[-1] + margin]
+    last = text.rstrip("\"')] ")[-1:]
+    if last in ".!?…":
+        pause = SENTENCE_PAUSE_S
+    else:
+        pause = CLAUSE_PAUSE_S if last in ",:;" else VOICE_CHANGE_PAUSE_S
+    silence = np.zeros(int(pause * SPEECH_SAMPLE_RATE), dtype=samples.dtype)
+    return np.concatenate([speech, silence])
 
 
 def _runs_for_native_voice(pieces: list[Piece]) -> list[tuple[bool, list[Piece]]]:

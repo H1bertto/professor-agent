@@ -37,7 +37,7 @@ A scripted conversation of about a minute and a half, to try the app without an 
 npm run demo
 ```
 
-It starts 5 seconds after the voice is ready, and types the student's questions by itself. It always shows Professora, with Dora's voice in Portuguese and a native voice in English, so every take looks the same. It does not change your settings or call your AI provider. Set `PROFESSOR_AVATAR` to show another built-in avatar.
+It starts 5 seconds after the voice is ready, and types the student's questions by itself while another voice says them. It always shows Professora, with Dora's voice in Portuguese and a native voice in English, so every take looks the same. It does not change your settings or call your AI provider. Set `PROFESSOR_AVATAR` to show another built-in avatar.
 
 To ask the questions with your own voice, run `npm run demo:voice` and use the talk hotkey, or conversation mode if you chose it. The teacher gives the scripted answers in order, whatever you say, so follow the questions of the script.
 

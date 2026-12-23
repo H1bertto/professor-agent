@@ -2,12 +2,13 @@ import { app } from 'electron'
 import type { Answer, AskResult, VoiceStatusView } from '../shared/api'
 import type { AvatarChoice } from '../shared/avatar'
 import type { ProviderConfig, VoiceConfig } from '../shared/core-protocol'
+import { readWav } from './dev-voice'
 
 // A scripted conversation, to show the app or record a video without an AI provider. The core
 // answers from its own script (core/src/professor_core/demo.py), and everything else is the real
 // app. Packaged builds ignore it.
 //
-// - `npm run demo` also types the student's questions, one after the other.
+// - `npm run demo` also types and says the student's questions, one after the other.
 // - `npm run demo:voice` leaves the questions to you, by voice or typed.
 
 export type DemoMode = 'typed' | 'voice'
@@ -59,10 +60,28 @@ export async function loadQuestions(
   return questions
 }
 
+/** The questions in the student's voice, as WAV files. */
+export async function loadVoices(
+  socketUrl: string,
+  count: number,
+  request: typeof fetch = fetch
+): Promise<Uint8Array[]> {
+  const voices: Uint8Array[] = []
+  for (let index = 0; index < count; index++) {
+    const response = await request(`${demoUrl(socketUrl)}/questions/${index}.wav`)
+    if (!response.ok) throw new Error("The core could not say the student's questions.")
+    voices.push(new Uint8Array(await response.arrayBuffer()))
+  }
+  return voices
+}
+
 export interface DemoEvents {
   loadQuestions(): Promise<string[]>
+  loadVoices(count: number): Promise<Uint8Array[]>
   /** Shows this text in the question box, or closes the box with `null`. */
   type(text: string | null): void
+  /** Plays a question in the student's voice. */
+  say(wav: Uint8Array): void
   ask(question: string): AskResult
   log(text: string): void
 }
@@ -71,9 +90,9 @@ export interface DemoEvents {
 export const START_DELAY_MS = 5000
 export const KEY_MS = 45
 /** How long the typed question stays in the box before it goes out. */
-export const SEND_DELAY_MS = 600
+export const SEND_DELAY_MS = 400
 /** The pause between the end of an answer and the next question. */
-export const NEXT_DELAY_MS = 1500
+export const NEXT_DELAY_MS = 900
 /** Without speech, the viewer needs time to read the answer. */
 export const READ_MS_PER_CHARACTER = 55
 /** The text can end before its speech starts. After this long, there is no speech coming. */
@@ -82,9 +101,11 @@ export const SPEECH_WAIT_MS = 10_000
 /** Types each question of the script once the answer before it was heard. */
 export class DemoStudent {
   private questions: string[] = []
+  private voices: Uint8Array[] = []
   private next = 0
   private started = false
   private speaks = false
+  private stopped = false
   /** An answer is on its way, so its end leads to the next question. */
   private waiting = false
   private timer: ReturnType<typeof setTimeout> | undefined
@@ -97,8 +118,7 @@ export class DemoStudent {
     this.started = true
     this.speaks = state === 'ready'
     if (!this.speaks) this.events.log(`Demo without voice: ${message ?? state}`)
-    this.events.log(`The demo starts in ${START_DELAY_MS / 1000} seconds.`)
-    this.timer = setTimeout(() => void this.start(), START_DELAY_MS)
+    void this.start()
   }
 
   answer(answer: Answer): void {
@@ -118,6 +138,7 @@ export class DemoStudent {
   }
 
   stop(): void {
+    this.stopped = true
     clearTimeout(this.timer)
     this.waiting = false
   }
@@ -126,10 +147,20 @@ export class DemoStudent {
     try {
       this.questions = await this.events.loadQuestions()
     } catch (error) {
-      this.events.log(error instanceof Error ? error.message : String(error))
+      this.events.log(reason(error))
       return
     }
-    this.typeNext()
+    // Loaded before the recording starts, so the voice never waits for the computer.
+    if (this.speaks) {
+      try {
+        this.voices = await this.events.loadVoices(this.questions.length)
+      } catch (error) {
+        this.events.log(`The questions have no voice: ${reason(error)}`)
+      }
+    }
+    if (this.stopped) return
+    this.events.log(`The demo starts in ${START_DELAY_MS / 1000} seconds.`)
+    this.timer = setTimeout(() => this.typeNext(), START_DELAY_MS)
   }
 
   private continueIn(delayMs: number): void {
@@ -145,18 +176,22 @@ export class DemoStudent {
       this.events.log('The demo ended. Run it again for another take.')
       return
     }
+    const voice = this.voices[this.next]
     this.next += 1
-    this.typeFrom([...question], 1)
+    if (voice) this.events.say(voice)
+    const characters = [...question]
+    // The typing takes as long as the voice.
+    this.typeFrom(characters, 1, voice ? voiceMs(voice) / characters.length : KEY_MS)
   }
 
-  private typeFrom(characters: string[], count: number): void {
+  private typeFrom(characters: string[], count: number, keyMs: number): void {
     this.events.type(characters.slice(0, count).join(''))
     this.timer = setTimeout(
       () => {
-        if (count < characters.length) this.typeFrom(characters, count + 1)
+        if (count < characters.length) this.typeFrom(characters, count + 1, keyMs)
         else this.send(characters.join(''))
       },
-      count < characters.length ? KEY_MS : SEND_DELAY_MS
+      count < characters.length ? keyMs : SEND_DELAY_MS
     )
   }
 
@@ -168,4 +203,13 @@ export class DemoStudent {
     this.waiting = false
     this.events.log(`The demo stopped: ${result.message}`)
   }
+}
+
+function voiceMs(file: Uint8Array): number {
+  const wav = readWav(file)
+  return wav ? (wav.pcm.length / 2 / wav.channels / wav.sampleRate) * 1000 : 0
+}
+
+function reason(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
 }

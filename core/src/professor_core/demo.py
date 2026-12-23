@@ -1,25 +1,36 @@
 """A scripted conversation, to show the app or record a video without an AI provider.
 
-Only the teacher's words are scripted. The core serves them as an OpenAI-compatible provider of
+Only the words are scripted. The core serves them as an OpenAI-compatible provider of
 its own, so everything else is the real app: the pipeline, the voice, the subtitles, and the
 avatar. Edit `SCRIPT` to change the conversation, and restart the core.
 """
 
 import asyncio
+import io
 import json
+import wave
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Any
 
-from fastapi import APIRouter, Request
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import Response, StreamingResponse
 
 from professor_core.protocol import SpokenLanguage
+from professor_core.speaking import (
+    SPEECH_SAMPLE_RATE,
+    Piece,
+    SentenceSplitter,
+    Voices,
+    pcm_frames,
+    render_sentence,
+)
+from professor_core.speech_models import VoiceEngine
 
 # Long enough to see the avatar think, and short enough for a video.
-THINKING_S = 1.8
-# Faster than the speech, so it never waits, but close enough for the expressions to match it.
-WORD_S = 0.18
+THINKING_S = 1.5
+# As quick as a good provider, so the speech never waits for the text.
+WORD_S = 0.05
 
 
 @dataclass(frozen=True)
@@ -33,44 +44,42 @@ class Turn:
 
 SCRIPT = (
     Turn(
-        "Oi! Me ensina uma expressão nova em inglês?",
+        "Oi, prof! Me ensina uma expressão em inglês que o pessoal usa de verdade?",
         "pt",
-        "[happy] Claro! Que tal <en>piece of cake</en>? Ao pé da letra, é um pedaço de bolo. "
-        "[relaxed] Mas a gente usa para dizer que algo é muito fácil. "
-        "Por exemplo: <en>The test was a piece of cake!</en>",
+        "[happy] Bora! Já ouviu <en>a piece of cake</en>? É tipo o nosso mamão com açúcar, "
+        "quando uma coisa é fácil demais. Por exemplo: <en>That test was a piece of cake!</en>",
     ),
     Turn(
-        "Que legal! Posso usar isso no trabalho?",
+        "Adorei! E dá pra usar no trabalho?",
         "pt",
-        "[happy] Pode, sim! É informal, mas combina com uma conversa entre colegas: "
-        "<en>Don't worry, this task is a piece of cake.</en> "
-        "Agora é a sua vez. Como você diria que a entrevista foi muito fácil?",
+        "[happy] Dá sim! Só que é informal, então usa mais com os colegas. "
+        "Agora é com você: como é que você ia dizer que a entrevista foi moleza?",
     ),
     Turn(
-        "É assim? The interview was piece of cake!",
+        "Hmm, acho que é... The interview was piece of cake?",
         "pt",
-        "[surprised] Quase perfeito! Só faltou uma palavrinha antes de <en>piece</en>. "
-        "[happy] O certo é: <en>The interview was a piece of cake!</en> Tenta de novo?",
+        "[surprised] Nossa, foi quase! Só faltou uma palavrinha ali no meio. "
+        "Olha só: <en>The interview was a piece of cake.</en> Tenta de novo!",
     ),
     Turn(
         "The interview was a piece of cake!",
         "en",
-        "[happy] Perfect! That sounds very natural. "
-        "Now tell me, what else is a piece of cake for you?",
+        "[happy] Yes, that's it! You sounded so natural. So what else is a piece of cake for you?",
     ),
     Turn(
-        "Learning English with you is a piece of cake!",
+        "Cooking is a piece of cake! But English grammar? No way.",
         "en",
-        "[surprised] Oh, that is so kind! "
-        "[happy] You see? You are already using it like a native speaker.",
+        "[happy] Well, you just used it perfectly, so your grammar is better than you think!",
     ),
     Turn(
-        "Obrigado! Até amanhã!",
+        "Valeu, prof! Amanhã tem mais?",
         "pt",
-        "[happy] Eu que agradeço! Hoje você aprendeu a usar <en>piece of cake</en>. "
-        "[relaxed] Continue praticando, e <en>see you tomorrow!</en>",
+        "[relaxed] Com certeza! Amanhã eu te ensino mais uma. Até lá, <en>have a great day!</en>",
     ),
 )
+
+# Another voice than the teacher's, so it is clear who speaks.
+STUDENT_VOICES = Voices(teacher="pm_alex", native="am_michael")
 
 
 def answer_for(messages: list[dict[str, Any]]) -> str:
@@ -79,13 +88,21 @@ def answer_for(messages: list[dict[str, Any]]) -> str:
     return SCRIPT[(max(asked, 1) - 1) % len(SCRIPT)].answer
 
 
-def demo_router() -> APIRouter:
+def demo_router(engine: VoiceEngine) -> APIRouter:
     router = APIRouter(prefix="/demo")
 
     @router.get("/script")
     async def script() -> dict[str, list[str]]:
         """What the student says, for the desktop to type."""
         return {"questions": [turn.question for turn in SCRIPT]}
+
+    @router.get("/questions/{index}.wav")
+    async def question(index: int) -> Response:
+        """The student's voice, for the desktop to play while it types the question."""
+        if not 0 <= index < len(SCRIPT) or engine.models is None:
+            raise HTTPException(404, "There is no such question, or voice is not ready.")
+        wav = await asyncio.to_thread(say_question, engine.models.kokoro, SCRIPT[index])
+        return Response(wav, media_type="audio/wav")
 
     @router.post("/v1/chat/completions")
     async def chat(request: Request) -> StreamingResponse:
@@ -96,6 +113,31 @@ def demo_router() -> APIRouter:
         )
 
     return router
+
+
+def say_question(kokoro: Any, turn: Turn) -> bytes:
+    """The question as a WAV file. Blocks while Kokoro runs."""
+    splitter = SentenceSplitter()
+    pieces = [Piece(text, lang) for text, lang in _by_language(turn)]
+    sentences = [*splitter.feed(pieces), splitter.flush()]
+    parts = [
+        part
+        for sentence in sentences
+        for part in render_sentence(kokoro, sentence, "native", STUDENT_VOICES)
+    ]
+    file = io.BytesIO()
+    with wave.open(file, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(SPEECH_SAMPLE_RATE)
+        wav.writeframes(b"".join(frame for part in parts for frame in pcm_frames(part.samples)))
+    return file.getvalue()
+
+
+def _by_language(turn: Turn) -> list[tuple[str, SpokenLanguage]]:
+    """A student who tries a sentence in English says it after an ellipsis."""
+    before, dots, after = turn.question.partition("... ")
+    return [(before + dots, turn.language), (after, "en")] if dots else [(before, turn.language)]
 
 
 async def _stream(answer: str, model: str) -> AsyncIterator[str]:

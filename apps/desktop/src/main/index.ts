@@ -44,7 +44,8 @@ import {
   demoMode,
   demoProvider,
   DemoStudent,
-  loadQuestions
+  loadQuestions,
+  loadVoices
 } from './demo'
 import { KeyVault } from './key-vault'
 import { registerOverlayControls } from './overlay-controls'
@@ -204,7 +205,9 @@ async function start(): Promise<void> {
     demo === 'typed'
       ? new DemoStudent({
           loadQuestions: () => loadQuestions(coreSocketUrl()),
+          loadVoices: (count) => loadVoices(coreSocketUrl(), count),
           type: (text) => companions.typeQuestion(text),
+          say: (wav) => companions.sayQuestion(wav),
           ask: (question) => tutor.ask(question),
           log: (text) => console.log(text)
         })

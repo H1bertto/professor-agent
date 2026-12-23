@@ -21,6 +21,7 @@ from professor_core.speaking import (
     FRAME_SAMPLES,
     NATIVE_ENGLISH_VOICE,
     NATIVE_VOICES,
+    SPEECH_SAMPLE_RATE,
     TEACHER_VOICE,
     TEACHER_VOICES,
     Piece,
@@ -31,6 +32,7 @@ from professor_core.speaking import (
     pcm_frames,
     render_sentence,
     voices_for,
+    with_even_pause,
 )
 
 
@@ -40,13 +42,38 @@ def texts(sentences: list[list[Piece]]) -> list[str]:
 
 def test_hands_out_whole_sentences_as_the_text_streams() -> None:
     splitter = SentenceSplitter()
-    text = "Boa pergunta! Usamos since. O resto"
+    text = "Essa é uma boa pergunta! Usamos since em inglês. O resto"
     sentences: list[list[Piece]] = []
     for letter in text:
         sentences += splitter.feed([Piece(letter, "pt")])
 
-    assert texts(sentences) == ["Boa pergunta! ", "Usamos since. "]
+    assert texts(sentences) == ["Essa é uma boa pergunta! ", "Usamos since em inglês. "]
     assert texts([splitter.flush()]) == ["O resto"]
+
+
+def test_a_short_sentence_is_said_with_the_next_one() -> None:
+    splitter = SentenceSplitter()
+    assert splitter.feed([Piece("Claro! ", "pt")]) == []
+    assert texts(splitter.feed([Piece("Usamos since aqui. ", "pt")])) == [
+        "Claro! Usamos since aqui. "
+    ]
+    # It does not wait for ever.
+    splitter.feed([Piece("Tchau!", "pt")])
+    assert texts([splitter.flush()]) == ["Tchau!"]
+
+
+def test_an_even_pause_replaces_the_silence_around_the_speech() -> None:
+    speech = np.full(SPEECH_SAMPLE_RATE, 0.5, dtype=np.float32)
+    silence = np.zeros(SPEECH_SAMPLE_RATE, dtype=np.float32)
+    said = np.concatenate([silence, speech, silence])
+
+    def seconds(text: str) -> float:
+        return round(len(with_even_pause(said, text)) / SPEECH_SAMPLE_RATE, 1)
+
+    assert seconds("Claro!") == 1.2
+    assert seconds("Por exemplo:") == 1.1
+    assert seconds("Usamos") == 1.1
+    assert len(with_even_pause(silence, "...")) == len(silence)
 
 
 def test_keeps_numbers_and_languages_together() -> None:
@@ -73,7 +100,7 @@ def test_the_first_sentence_can_stop_at_a_long_first_clause() -> None:
 
 def test_drops_a_leftover_without_words() -> None:
     splitter = SentenceSplitter()
-    splitter.feed([Piece("Ótimo! ", "pt")])
+    splitter.feed([Piece("Essa foi uma ótima pergunta! ", "pt")])
     splitter.feed([Piece(" ", "pt")])
     assert splitter.flush() == []
 
@@ -216,7 +243,7 @@ def speaker(wire: Wire, kokoro: FakeKokoro, english_voice: str = "teacher") -> S
 async def test_speaks_each_sentence_with_its_subtitle_first() -> None:
     wire = Wire()
     voice = speaker(wire, FakeKokoro())
-    voice.add([TextPiece("Boa pergunta! Usamos ", None), TextPiece("since", "en")])
+    voice.add([TextPiece("Essa é uma boa pergunta! Usamos ", None), TextPiece("since", "en")])
     voice.add([TextPiece(".", None)])
     voice.finish()
     await voice.done()
@@ -226,7 +253,7 @@ async def test_speaks_each_sentence_with_its_subtitle_first() -> None:
     assert kinds[-1] == "speech.end"
     segments = [item for item in wire.sent if isinstance(item, SpeechSegment)]
     assert [(s.index, s.text, s.lang) for s in segments] == [
-        (0, "Boa pergunta!", "pt"),
+        (0, "Essa é uma boa pergunta!", "pt"),
         (1, "Usamos since.", "pt"),
     ]
     # Audio follows the segment it belongs to.

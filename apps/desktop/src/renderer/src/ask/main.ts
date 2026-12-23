@@ -24,6 +24,16 @@ api.onTyping((text) => {
   input.scrollLeft = input.scrollWidth
 })
 
+// The student's voice plays here, away from the overlay, so the avatar never moves its mouth to it.
+let audio: AudioContext | undefined
+api.onVoice(async (wav) => {
+  audio ??= new AudioContext()
+  const source = audio.createBufferSource()
+  source.buffer = await audio.decodeAudioData(new Uint8Array(wav).buffer)
+  source.connect(audio.destination)
+  source.start()
+})
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault()
   if (!input.value.trim()) return

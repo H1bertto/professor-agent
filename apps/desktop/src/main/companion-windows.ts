@@ -19,6 +19,8 @@ export interface CompanionWindows {
   toggleAsk(): void
   /** Shows the question box with this text, for the demo. `null` closes it. */
   typeQuestion(text: string | null): void
+  /** Plays the student's voice in the question box, for the demo. */
+  sayQuestion(wav: Uint8Array): void
   showAnswer(answer: Answer): void
   /** For the development captures in debug-capture.ts. */
   readonly bubbleWindow: BrowserWindow
@@ -123,6 +125,9 @@ export function createCompanionWindows(
   return {
     toggleAsk,
     typeQuestion,
+    sayQuestion: (wav) => {
+      if (!ask.isDestroyed()) ask.webContents.send(IpcChannel.askVoice, wav)
+    },
     bubbleWindow: bubble,
     showAnswer: (answer) => {
       if (bubble.isDestroyed()) return
@@ -163,7 +168,9 @@ function createWindow(
     focusable,
     webPreferences: {
       preload: PRELOAD_PATH,
-      sandbox: true
+      sandbox: true,
+      // The demo plays the student's voice without a click.
+      autoplayPolicy: 'no-user-gesture-required'
     }
   })
   window.setAlwaysOnTop(true, 'screen-saver')

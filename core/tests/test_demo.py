@@ -1,3 +1,9 @@
+import io
+import wave
+from types import SimpleNamespace
+from typing import Any, ClassVar
+
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
@@ -5,7 +11,8 @@ from professor_core import demo
 from professor_core.app import create_app
 from professor_core.demo import SCRIPT, Turn, answer_for
 from professor_core.markup import EmotionChange, MarkupParser, TextPiece
-from professor_core.speaking import guess_language
+from professor_core.speaking import SPEECH_SAMPLE_RATE, guess_language
+from professor_core.speech_models import SpeechModels, VoiceEngine
 
 
 @pytest.mark.parametrize("turn", SCRIPT, ids=lambda turn: turn.question)
@@ -41,3 +48,28 @@ def test_serves_the_script_and_streams_like_openai(monkeypatch: pytest.MonkeyPat
     assert response.headers["content-type"].startswith("text/event-stream")
     assert response.text.endswith("data: [DONE]\n\n")
     assert '"content": "[happy] "' in response.text
+
+
+def test_says_the_questions_once_voice_is_ready() -> None:
+    engine = VoiceEngine()
+    client = TestClient(create_app(voice=engine))
+    assert client.get("/demo/questions/0.wav").status_code == 404
+
+    class FakeKokoro:
+        tokenizer = SimpleNamespace(phonemize=lambda text, lang: text)
+        voices: ClassVar[list[str]] = []
+
+        def create(self, text: str, voice: str, **_: Any) -> tuple[np.ndarray, int]:
+            self.voices.append(voice)
+            return np.full(2400, 0.5, dtype=np.float32), SPEECH_SAMPLE_RATE
+
+    engine._models = SpeechModels(whisper=None, kokoro=FakeKokoro())
+    # The turn where the student tries a sentence in English.
+    response = client.get("/demo/questions/2.wav")
+    assert response.headers["content-type"] == "audio/wav"
+    with wave.open(io.BytesIO(response.content)) as wav:
+        assert (wav.getnchannels(), wav.getframerate()) == (1, SPEECH_SAMPLE_RATE)
+        assert wav.getnframes() > 4800
+    # Never the teacher's voices.
+    assert FakeKokoro.voices == ["pm_alex", "am_michael"]
+    assert client.get("/demo/questions/99.wav").status_code == 404

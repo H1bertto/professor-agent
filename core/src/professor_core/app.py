@@ -13,7 +13,7 @@ def create_app(*, token: str | None = None, voice: VoiceEngine | None = None) ->
     """
     app = FastAPI(title="Professor Agent core", version=__version__)
     engine = voice or VoiceEngine()
-    app.include_router(demo_router())
+    app.include_router(demo_router(engine))
 
     @app.get("/health")
     async def health() -> dict[str, str]:
