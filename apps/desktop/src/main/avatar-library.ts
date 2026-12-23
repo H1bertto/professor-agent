@@ -21,6 +21,12 @@ interface BuiltinAvatar extends AvatarOption {
 /** Avatars shipped with the app, served from `resources/avatars`. */
 export const BUILTIN_AVATARS: readonly BuiltinAvatar[] = [
   {
+    id: 'builtin:professora',
+    kind: 'vrm',
+    name: 'Professora',
+    url: 'avatar://builtin/professora.vrm'
+  },
+  {
     id: 'builtin:professor',
     kind: 'vrm',
     name: 'Professor',
@@ -39,7 +45,8 @@ export const BUILTIN_AVATARS: readonly BuiltinAvatar[] = [
   }
 ]
 
-const DEFAULT_AVATAR = BUILTIN_AVATARS.find((item) => item.id === 'builtin:seed-san')!
+/** She matches Dora, the default teacher voice. */
+const DEFAULT_AVATAR = BUILTIN_AVATARS.find((item) => item.id === 'builtin:professora')!
 
 export function findBuiltinAvatar(id: string): AvatarChoice | null {
   const avatar = BUILTIN_AVATARS.find((item) => item.id === id)

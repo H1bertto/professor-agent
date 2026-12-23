@@ -45,7 +45,7 @@ The sandboxed renderer loads avatars through a privileged `avatar://` scheme. It
 
 ### 6. Built-in avatars
 
-- **Seed-san** (VRM 1.0, by VirtualCast, VRM Public License 1.0) is the default 3D avatar. It allows redistribution and commercial use with credit.
+- **Seed-san** (VRM 1.0, by VirtualCast, VRM Public License 1.0) was the first default 3D avatar. It allows redistribution and commercial use with credit. Since December 2026 the default is **Professora**, made for this project, because it matches the default teacher voice.
 - **Chalk** is our own 2D teacher, drawn as SVG by `scripts/generate-chalk-avatar.mts`, so it has no license questions.
 
 ### 7. Checking the overlay without watching the screen

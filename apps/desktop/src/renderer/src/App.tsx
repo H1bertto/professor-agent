@@ -67,7 +67,8 @@ function App(): React.JSX.Element {
       )}
 
       <footer className="credits">
-        Seed-san model by VirtualCast, Inc., and Professor model by Hinttz, under the{' '}
+        Professora model by Humberto, Professor model by Hinttz, and Seed-san model by VirtualCast,
+        Inc., under the{' '}
         <a href="https://vrm.dev/licenses/1.0/" target="_blank" rel="noreferrer">
           VRM Public License 1.0
         </a>

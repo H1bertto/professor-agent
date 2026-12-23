@@ -51,7 +51,7 @@ export const DEFAULT_VOICE: VoiceConfig = {
 
 export const DEFAULT_SETTINGS: Settings = {
   version: 1,
-  avatar: { kind: 'vrm', id: 'builtin:seed-san' },
+  avatar: { kind: 'vrm', id: 'builtin:professora' },
   overlayBounds: null,
   provider: null,
   persona: DEFAULT_PERSONA,
