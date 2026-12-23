@@ -1,9 +1,10 @@
 """Samples of the Kokoro voices the settings could offer, to choose them by ear.
 
-Writes WAV files to the folder given as the first argument, or to `output/`.
+Writes WAV files to the folder given as the first argument, or to `output/`. With `--voice`, it
+renders only that Kokoro voice, which can be one the settings do not offer yet.
 """
 
-import sys
+import argparse
 import wave
 from pathlib import Path
 
@@ -49,10 +50,27 @@ def speak(kokoro: Kokoro, teacher: str, native: str, english_voice: str) -> np.n
 
 
 def main() -> None:
-    output = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent / "output"
+    parser = argparse.ArgumentParser(description="Samples of the Kokoro voices.")
+    parser.add_argument("output", nargs="?", type=Path, default=Path(__file__).parent / "output")
+    parser.add_argument("--voice", help="a Kokoro voice name, such as af_nicole or pm_santa")
+    args = parser.parse_args()
+    output: Path = args.output
     output.mkdir(parents=True, exist_ok=True)
     folder = models_folder()
     kokoro = Kokoro(str(folder / KOKORO_MODEL), str(folder / KOKORO_VOICES))
+
+    if args.voice:
+        if args.voice not in kokoro.get_voices():
+            parser.error(
+                f"Kokoro has no voice {args.voice}. It has: {', '.join(kokoro.get_voices())}"
+            )
+        path = output / f"{args.voice}.wav"
+        if args.voice.startswith("p"):
+            save(path, speak(kokoro, args.voice, "af_heart", "teacher"))
+        else:
+            save(path, speak(kokoro, TEACHERS["dora"], args.voice, "native"))
+        print(path)
+        return
 
     for name, voice in TEACHERS.items():
         path = output / f"1-teacher-{name}.wav"

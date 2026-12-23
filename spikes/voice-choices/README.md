@@ -17,6 +17,8 @@ uv run --project core --extra voice python spikes/voice-choices/generate.py [out
 | `1-teacher-<voice>.wav` | The teacher's voice: Portuguese, with English words in English phonemes, in one pass |
 | `2-native-<voice>-with-<teacher>.wav` | The native English voice for the English phrase, after a teacher of the same kind |
 
+To hear one voice that the settings do not offer yet, add `--voice` with its Kokoro name, such as `--voice af_nicole`. See [voices](../../docs/voices.md).
+
 The answer is "Boa pergunta! Usamos *since* para o ponto de partida. Por exemplo: *I have lived here since 2020*."
 
 ## Results

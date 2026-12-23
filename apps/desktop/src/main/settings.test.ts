@@ -150,7 +150,7 @@ describe('parseSettings', () => {
     const first = parseSettings(null)
     first.avatar.id = 'user:changed'
     first.persona.name = 'Changed'
-    expect(parseSettings(null).avatar.id).toBe('builtin:seed-san')
+    expect(parseSettings(null).avatar.id).toBe('builtin:professora')
     expect(parseSettings(null).persona.name).toBe('Professor')
   })
 })

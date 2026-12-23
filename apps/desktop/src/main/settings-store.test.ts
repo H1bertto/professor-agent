@@ -41,6 +41,6 @@ describe('SettingsStore', () => {
   it('returns copies, so callers cannot change the stored settings by accident', async () => {
     const store = await SettingsStore.load(file)
     store.get().avatar.id = 'user:changed'
-    expect(store.get().avatar.id).toBe('builtin:seed-san')
+    expect(store.get().avatar.id).toBe('builtin:professora')
   })
 })

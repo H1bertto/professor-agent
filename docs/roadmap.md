@@ -17,7 +17,7 @@ Professor Agent is built in small phases. Each phase ends with something that wo
 - [x] Idle animation: blink, breathing, look at the cursor
 - [x] Drag to move, scroll to resize, tray menu
 - [x] Import your own VRM or PNGTuber avatar ([guide](avatars.md), [ADR 0002](adr/0002-avatar-overlay.md))
-- [x] Seven built-in avatars, chosen in the settings window: Professor, Hoot (3D and 2D), Seed-san, Lia, Theo, and Chalk ([avatars](avatars.md))
+- [x] Eight built-in avatars, chosen in the settings window: Professora (the default), Professor, Hoot (3D and 2D), Seed-san, Lia, Theo, and Chalk ([avatars](avatars.md))
 
 ### Phase 2: Text chat with your AI provider
 - [x] Python core with FastAPI and a local WebSocket ([protocol](protocol.md))
@@ -37,7 +37,7 @@ Professor Agent is built in small phases. Each phase ends with something that wo
 - [x] Always-on microphone with turn detection, headphones first ([ADR 0005](adr/0005-conversation-mode.md))
 - [x] Interruptions: stop speaking, cancel generation, keep only what was heard in memory
 - [x] Listening, thinking, and speaking states on the avatar
-- [x] Male and female voices, and a talk hotkey the student can record
+- [x] Male and female voices ([guide](voices.md)), and a talk hotkey the student can record
 - [ ] Speaker fallback: higher VAD threshold or half duplex while the avatar speaks (moved to a later phase: conversation mode needs headphones for now)
 
 ### Phase 5: Professor v1
