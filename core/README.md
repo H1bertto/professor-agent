@@ -10,12 +10,22 @@ The Python side of Professor Agent. It talks to the student's AI provider, hears
 - `providers.py` connects to Anthropic or to any OpenAI-compatible API, and maps provider errors to protocol codes.
 - `markup.py` turns the teacher's `[emotion]` tags and `<en>...</en>` spans into emotions and language-tagged text.
 - `persona.py` builds the teacher's system prompt.
+- `speech_models.py` downloads, checks, and loads the speech models.
+- `listening.py` finds the end of a spoken question, and turns it into text with faster-whisper.
+- `speaking.py` cuts the answer into sentences and speaks them with Kokoro.
+- `turn_recording.py` saves spoken questions to tune turn detection, only when `PROFESSOR_CORE_RECORD_TURNS` is set.
 
 ## Run
 
 ```bash
 uv sync
 uv run professor-core
+```
+
+To check that it is running:
+
+```bash
+curl http://127.0.0.1:8765/health
 ```
 
 | Variable | Default | Purpose |
@@ -39,10 +49,6 @@ The first time the desktop turns voice on, the core downloads about 2 GB into th
 On Linux, the CUDA libraries come from the `nvidia-cublas-cu12` and `nvidia-cudnn-cu12` wheels, and the core loads them by path before the first use of the GPU, so nothing needs to be on `LD_LIBRARY_PATH`.
 
 To change the teacher's voice or add another one, see [`docs/voices.md`](../docs/voices.md).
-
-```bash
-curl http://127.0.0.1:8765/health
-```
 
 ## Checks
 

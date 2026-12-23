@@ -10,15 +10,20 @@ Um professor de estudos local e open source que fica na sua área de trabalho. E
 
 A maioria dos projetos open source de avatar com IA é de companhia. O Professor Agent foi feito para ensinar. Ele sabe o seu nível, corrige sem travar a conversa, escreve numa lousa quando só a voz não basta e lembra o que você estudou da última vez.
 
-## O que está planejado
+## O que já funciona
 
 - **Avatar sobreposto.** Um personagem VRM (3D) ou estilo PNGTuber (2D) por cima de qualquer app. O clique passa por tudo, menos pelo avatar. Escolha um dos oito professores que vêm com o app, como o Hoot, a coruja mascote, ou traga o seu do VRoid Studio ([avatares](docs/avatars.md)).
 - **Conversa por voz** em português e inglês, e dá para interromper a qualquer momento. Escolha uma voz feminina ou masculina ([vozes](docs/voices.md)).
+- **Use o seu provedor de IA.** OpenAI, Anthropic, Google Gemini, OpenRouter, Groq e outras APIs compatíveis com OpenAI.
+- **Voz local.** O reconhecimento e a síntese de fala rodam no seu computador. Por enquanto, precisa de uma placa de vídeo NVIDIA. Sem ela, você ainda pode digitar as perguntas.
+
+## Planejado
+
 - **Prática de idiomas.** Conversas de imersão, correções em cartões ao lado e respostas no seu nível (CEFR A1 a C2).
 - **Modo tutor para qualquer assunto**, com uma lousa para anotações, fórmulas e código.
 - **Memória de progresso** guardada no seu computador: sessões, vocabulário novo e erros que se repetem.
-- **Use o seu provedor de IA.** OpenAI, Anthropic, Google Gemini, OpenRouter, Groq e outras APIs compatíveis com OpenAI. Suporte a LLM local vem depois.
-- **Voz local.** O reconhecimento e a síntese de fala rodam no seu computador.
+- **LLMs locais**, como Ollama e LM Studio.
+- **Um instalador para Windows.** Por enquanto, o app roda a partir do código.
 
 ## Como funciona
 

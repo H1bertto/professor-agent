@@ -10,15 +10,20 @@ A local, open source study tutor that lives on your desktop. It appears as a 2D 
 
 Most open source AI avatar projects are companions. Professor Agent is built to teach. It knows your level, corrects you without breaking the flow of the conversation, writes on a board when voice is not enough, and remembers what you studied last time.
 
-## Planned features
+## What works now
 
 - **Avatar overlay.** A VRM (3D) or PNGTuber-style (2D) character on top of any app. Clicks pass through everything except the avatar. Pick one of eight built-in teachers, such as Hoot, the owl mascot, or bring your own from VRoid Studio ([avatars](docs/avatars.md)).
 - **Voice conversation** in Brazilian Portuguese and English, and you can interrupt it at any time. Choose a female or male teacher ([voices](docs/voices.md)).
+- **Bring your own AI provider.** OpenAI, Anthropic, Google Gemini, OpenRouter, Groq, and other OpenAI-compatible APIs.
+- **Local speech.** Speech recognition and speech synthesis run on your computer. It needs an NVIDIA graphics card for now. Without one, you can still type your questions.
+
+## Planned
+
 - **Language practice.** Immersion conversations, corrections shown as cards on the side, answers adjusted to your level (CEFR A1 to C2).
 - **Tutor mode for any subject**, with a board panel for notes, formulas, and code.
 - **Progress memory** stored on your machine: sessions, new vocabulary, recurring mistakes.
-- **Bring your own AI provider.** OpenAI, Anthropic, Google Gemini, OpenRouter, Groq, and other OpenAI-compatible APIs. Support for local LLMs comes later.
-- **Local speech.** Speech recognition and speech synthesis run on your computer.
+- **Local LLMs**, such as Ollama and LM Studio.
+- **A Windows installer.** For now, you run the app from the source code.
 
 ## How it works
 
@@ -37,21 +42,25 @@ Your audio and transcripts stay on your computer. The only data that leaves it i
 
 ## Development
 
-You need Node.js 22.12 or newer and [uv](https://docs.astral.sh/uv/). uv installs the right Python version for you.
+You need Node.js 22.12 or newer and [uv](https://docs.astral.sh/uv/). uv installs the right Python version for you. The app has two parts, so use two terminals, both starting at the root of the repository.
 
 ```bash
-# Python core
+# Terminal 1: the Python core
 cd core
-uv sync
-uv run pytest
+uv sync --extra voice   # without an NVIDIA graphics card, just `uv sync`
+uv run professor-core
+```
 
-# Desktop app
+```bash
+# Terminal 2: the desktop app
 cd apps/desktop
 npm install
 npm run dev
 ```
 
-Windows is the first target platform. Linux and macOS can work, but they are not tested yet.
+Then open **Settings and credits** in the tray menu, and add the API key of your AI provider. To talk by voice, turn it on in the same window. The first time, the core downloads about 2 GB of speech models.
+
+Windows is the first target platform. Linux and macOS can work, but they are not tested yet. With WSL, the core can run inside it, but the desktop app must run on Windows: see [CONTRIBUTING.md](CONTRIBUTING.md#windows-and-wsl).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 

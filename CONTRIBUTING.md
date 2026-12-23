@@ -9,13 +9,13 @@ By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 ```text
 apps/desktop/   Electron + React + TypeScript app (overlay, avatar, microphone, settings)
 core/           Python voice pipeline and local WebSocket server
-docs/           Roadmap and architecture decision records (ADRs)
+docs/           Guides, roadmap, and architecture decision records (ADRs)
 spikes/         Short experiments that answer one technical question
 ```
 
 ## Setup
 
-You need Node.js 22.12 or newer and [uv](https://docs.astral.sh/uv/).
+You need Node.js 22.12 or newer and [uv](https://docs.astral.sh/uv/). The [README](README.md#development) shows how to run the app. These are the checks, which CI also runs. Start each block at the root of the repository.
 
 ```bash
 # Python core
@@ -24,19 +24,35 @@ uv sync
 uv run ruff check .
 uv run ruff format --check .
 uv run pytest
+```
 
+```bash
 # Desktop app
 cd apps/desktop
 npm install
 npm run lint
+npm run format:check
 npm run typecheck
 npm test
-npm run dev
+npx electron-vite build
 ```
 
 ### Windows and WSL
 
 The overlay window has to run on Windows to appear on top of Windows apps. If you work inside WSL, you can run the Python core in WSL (CUDA works there) and run the desktop app from a clone on the Windows side.
+
+## Dependencies
+
+Dependabot reports known vulnerabilities on GitHub. To check them on your computer, from the root of the repository:
+
+```bash
+(cd apps/desktop && npm audit)
+(cd core && uv audit --locked)
+```
+
+`uv audit` is still experimental, and it says so when it runs. It exits with an error when it finds a vulnerability, even one that has no fixed version yet.
+
+The `overrides` in [`apps/desktop/package.json`](apps/desktop/package.json) exist because electron-builder 26 asks for vulnerable versions of `tar`, `minimatch`, `plist`, and `semver`. The `minimatch` and `semver` ones match only the vulnerable ranges, because older packages in the tree need the old `minimatch` API. When electron-builder 27 is stable, remove the overrides it no longer needs, and check with `npm audit`.
 
 ## Issues
 
