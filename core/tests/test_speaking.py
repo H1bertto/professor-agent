@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 from voice_fakes import FakeKokoro
 
+from professor_core.bilingual import BILINGUAL_VOICES, BilingualSpeech
 from professor_core.markup import TextPiece
 from professor_core.protocol import (
     VOICE_OFF,
@@ -21,11 +22,11 @@ from professor_core.protocol import (
 from professor_core.speaking import (
     FRAME_SAMPLES,
     HISS_WINDOW,
+    KOKORO_TEACHER_VOICES,
     NATIVE_ENGLISH_VOICE,
     NATIVE_VOICES,
     SPEECH_SAMPLE_RATE,
     TEACHER_VOICE,
-    TEACHER_VOICES,
     Piece,
     SentenceSplitter,
     Speaker,
@@ -231,8 +232,58 @@ def test_speaks_with_the_chosen_voices() -> None:
     assert [call["voice"] for call in native.calls] == ["pm_alex", "am_michael"]
 
 
-def test_every_voice_in_the_protocol_has_a_kokoro_voice() -> None:
-    assert set(TEACHER_VOICES) == set(get_args(TeacherVoice))
+def bilingual_speech() -> tuple[BilingualSpeech, list[dict[str, Any]]]:
+    calls: list[dict[str, Any]] = []
+
+    class FakeSupertonic:
+        sample_rate = 44_100
+        model = SimpleNamespace(
+            text_processor=SimpleNamespace(
+                validate_text=lambda text: ("→" not in text, [c for c in "→" if c in text])
+            )
+        )
+
+        def get_voice_style(self, name: str) -> str:
+            return name
+
+        def synthesize(self, text: str, **options: Any) -> tuple[np.ndarray, np.ndarray]:
+            calls.append({"text": text, **options})
+            return np.full((1, 44_100), 0.5, dtype=np.float32), np.array([1.0])
+
+    return BilingualSpeech(FakeSupertonic(), SPEECH_SAMPLE_RATE), calls
+
+
+def test_a_bilingual_voice_says_a_mixed_sentence_in_one_pass() -> None:
+    speech, calls = bilingual_speech()
+    voices = voices_for(VOICE_OFF.model_copy(update={"teacher_voice": "f3"}), speech)
+    sentence = [Piece("Usamos → ", "pt"), Piece("a piece of cake", "en"), Piece(" aqui.", "pt")]
+
+    parts = render_sentence(FakeKokoro(), sentence, "teacher", voices)
+
+    # The model refuses characters it does not know, so they are left out of the speech only.
+    assert [(call["text"], call["voice_style"], call["lang"]) for call in calls] == [
+        ("Usamos   a piece of cake aqui.", "F3", "pt")
+    ]
+    assert [part.text for part in parts] == ["Usamos → a piece of cake aqui."]
+    # One second of speech at the rate the app plays, and the pause after it.
+    assert abs(len(parts[0].samples) / SPEECH_SAMPLE_RATE - 1.4) < 0.05
+
+    render_sentence(FakeKokoro(), [Piece("Great job!", "en")], "teacher", voices)
+    assert calls[-1]["lang"] == "en"
+
+
+def test_a_bilingual_voice_can_still_leave_english_to_a_native_one() -> None:
+    speech, calls = bilingual_speech()
+    kokoro = FakeKokoro()
+    voices = voices_for(VOICE_OFF.model_copy(update={"teacher_voice": "m2"}), speech)
+    sentence = [Piece("Em inglês dizemos ", "pt"), Piece("I have been living here", "en")]
+    render_sentence(kokoro, sentence, "native", voices)
+    assert [call["voice_style"] for call in calls] == ["M2"]
+    assert [call["voice"] for call in kokoro.calls] == [NATIVE_ENGLISH_VOICE]
+
+
+def test_every_voice_in_the_protocol_exists() -> None:
+    assert {*KOKORO_TEACHER_VOICES, *BILINGUAL_VOICES} == set(get_args(TeacherVoice))
     assert set(NATIVE_VOICES) == set(get_args(NativeVoice))
     config = VOICE_OFF.model_copy(update={"teacher_voice": "alex", "native_voice": "puck"})
     assert voices_for(config) == Voices(teacher="pm_alex", native="am_puck")

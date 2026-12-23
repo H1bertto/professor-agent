@@ -30,13 +30,27 @@ export interface VoiceConfig {
   spokenLanguage: 'auto' | SpokenLanguage
   /** Who says English words: the teacher's own voice, or a native English voice. */
   englishVoice: 'teacher' | 'native'
-  /** The teacher's Portuguese voice, which also says short English words in the teacher mode. */
+  /** The teacher's voice, which also says short English words in the native mode. */
   teacherVoice: TeacherVoice
   /** The native English voice, for English phrases when `englishVoice` is `native`. */
   nativeVoice: NativeVoice
 }
 
-export const TEACHER_VOICES = ['dora', 'alex'] as const
+/** Dora and Alex are Kokoro's. The others say Portuguese and English in one voice. */
+export const TEACHER_VOICES = [
+  'f1',
+  'f2',
+  'f3',
+  'f4',
+  'f5',
+  'm1',
+  'm2',
+  'm3',
+  'm4',
+  'm5',
+  'dora',
+  'alex'
+] as const
 export type TeacherVoice = (typeof TEACHER_VOICES)[number]
 export const NATIVE_VOICES = ['heart', 'bella', 'michael', 'fenrir', 'puck', 'adam'] as const
 export type NativeVoice = (typeof NATIVE_VOICES)[number]

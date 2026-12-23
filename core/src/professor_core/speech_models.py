@@ -1,7 +1,8 @@
-"""The local speech models: faster-whisper for speech-to-text and Kokoro for text-to-speech.
+"""The local speech models: faster-whisper for speech-to-text, and Kokoro and Supertonic
+for text-to-speech.
 
 They are optional. Install them with `uv sync --extra voice`. The first time voice is turned on,
-the core downloads about 2 GB of model files into the models folder, checks each one against
+the core downloads about 2.4 GB of model files into the models folder, checks each one against
 its SHA-256, and loads them once for every connection.
 """
 
@@ -21,6 +22,7 @@ from typing import Any, Literal
 import numpy as np
 from loguru import logger
 
+from professor_core.bilingual import BILINGUAL_VOICES, BilingualSpeech
 from professor_core.protocol import MICROPHONE_SAMPLE_RATE, VoiceStatus
 
 VoiceState = Literal["off", "downloading", "loading", "ready", "unavailable", "error"]
@@ -30,8 +32,12 @@ _WHISPER_URL = (
     "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf"
 )
 _KOKORO_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0"
+_SUPERTONIC_URL = (
+    "https://huggingface.co/Supertone/supertonic-3/resolve/724fb5abbf5502583fb520898d45929e62f02c0b"
+)
 WHISPER_FOLDER = "whisper-large-v3-turbo"
 KOKORO_FOLDER = "kokoro-v1.0"
+SUPERTONIC_FOLDER = "supertonic-3"
 KOKORO_MODEL = f"{KOKORO_FOLDER}/kokoro-v1.0.onnx"
 KOKORO_VOICES = f"{KOKORO_FOLDER}/voices-v1.0.bin"
 
@@ -94,6 +100,102 @@ MODEL_FILES = (
         KOKORO_VOICES,
         28214398,
         "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
+    ),
+    ModelFile(
+        f"{_SUPERTONIC_URL}/onnx/duration_predictor.onnx",
+        f"{SUPERTONIC_FOLDER}/onnx/duration_predictor.onnx",
+        3700147,
+        "c3eb91414d5ff8a7a239b7fe9e34e7e2bf8a8140d8375ffb14718b1c639325db",
+    ),
+    ModelFile(
+        f"{_SUPERTONIC_URL}/onnx/text_encoder.onnx",
+        f"{SUPERTONIC_FOLDER}/onnx/text_encoder.onnx",
+        36416150,
+        "c7befd5ea8c3119769e8a6c1486c4edc6a3bc8365c67621c881bbb774b9902ff",
+    ),
+    ModelFile(
+        f"{_SUPERTONIC_URL}/onnx/vector_estimator.onnx",
+        f"{SUPERTONIC_FOLDER}/onnx/vector_estimator.onnx",
+        256534781,
+        "883ac868ea0275ef0e991524dc64f16b3c0376efd7c320af6b53f5b780d7c61c",
+    ),
+    ModelFile(
+        f"{_SUPERTONIC_URL}/onnx/vocoder.onnx",
+        f"{SUPERTONIC_FOLDER}/onnx/vocoder.onnx",
+        101424195,
+        "085de76dd8e8d5836d6ca66826601f615939218f90e519f70ee8a36ed2a4c4ba",
+    ),
+    ModelFile(
+        f"{_SUPERTONIC_URL}/onnx/tts.json",
+        f"{SUPERTONIC_FOLDER}/onnx/tts.json",
+        8253,
+        "42078d3aef1cd43ab43021f3c54f47d2d75ceb4e75f627f118890128b06a0d09",
+    ),
+    ModelFile(
+        f"{_SUPERTONIC_URL}/onnx/unicode_indexer.json",
+        f"{SUPERTONIC_FOLDER}/onnx/unicode_indexer.json",
+        277676,
+        "9bf7346e43883a81f8645c81224f786d43c5b57f3641f6e7671a7d6c493cb24f",
+    ),
+    ModelFile(
+        f"{_SUPERTONIC_URL}/voice_styles/F1.json",
+        f"{SUPERTONIC_FOLDER}/voice_styles/F1.json",
+        292046,
+        "bbdec6ee00231c2c742ad05483df5334cab3b52fda3ba38e6a07059c4563dbc2",
+    ),
+    ModelFile(
+        f"{_SUPERTONIC_URL}/voice_styles/F2.json",
+        f"{SUPERTONIC_FOLDER}/voice_styles/F2.json",
+        292423,
+        "7c722c6a72707b1a77f035d67f0d1351ba187738e06f7683e8c72b1df3477fc6",
+    ),
+    ModelFile(
+        f"{_SUPERTONIC_URL}/voice_styles/F3.json",
+        f"{SUPERTONIC_FOLDER}/voice_styles/F3.json",
+        290794,
+        "12f6ef2573baa2defa1128069cb59f203e3ab67c92af77b42df8a0e3a2f7c6ab",
+    ),
+    ModelFile(
+        f"{_SUPERTONIC_URL}/voice_styles/F4.json",
+        f"{SUPERTONIC_FOLDER}/voice_styles/F4.json",
+        291808,
+        "c2fa764c1225a76dfc3e2c73e8aa4f70d9ee48793860eb34c295fff01c2e032b",
+    ),
+    ModelFile(
+        f"{_SUPERTONIC_URL}/voice_styles/F5.json",
+        f"{SUPERTONIC_FOLDER}/voice_styles/F5.json",
+        291479,
+        "45966e73316415626cf41a7d1c6f3b4c70dbc1ba2bee5c1978ef0ce33244fc8d",
+    ),
+    ModelFile(
+        f"{_SUPERTONIC_URL}/voice_styles/M1.json",
+        f"{SUPERTONIC_FOLDER}/voice_styles/M1.json",
+        291748,
+        "e35604687f5d23694b8e91593a93eec0e4eca6c0b02bb8ed69139ab2ea6b0a5b",
+    ),
+    ModelFile(
+        f"{_SUPERTONIC_URL}/voice_styles/M2.json",
+        f"{SUPERTONIC_FOLDER}/voice_styles/M2.json",
+        292055,
+        "b76cbf62bac707c710cf0ae5aba5e31eea1a6339a9734bfae33ab98499534a50",
+    ),
+    ModelFile(
+        f"{_SUPERTONIC_URL}/voice_styles/M3.json",
+        f"{SUPERTONIC_FOLDER}/voice_styles/M3.json",
+        290198,
+        "ea1ac35ccb91b0d7ecad533a2fbd0eec10c91513d8951e3b25fbba99954e159b",
+    ),
+    ModelFile(
+        f"{_SUPERTONIC_URL}/voice_styles/M4.json",
+        f"{SUPERTONIC_FOLDER}/voice_styles/M4.json",
+        291522,
+        "ca8eefad4fcd989c9379032ff3e50738adc547eeb5e221b82593a6d7b3bac303",
+    ),
+    ModelFile(
+        f"{_SUPERTONIC_URL}/voice_styles/M5.json",
+        f"{SUPERTONIC_FOLDER}/voice_styles/M5.json",
+        291469,
+        "dd22b92740314321f8ae11c5e87f8dd60d060f15dd3a632b5adf77f471f77af2",
     ),
 )
 
@@ -204,16 +306,20 @@ def check_voice_support() -> str | None:
 class SpeechModels:
     whisper: Any
     kokoro: Any
+    bilingual: BilingualSpeech | None = None
 
 
 def load_models(folder: Path) -> SpeechModels:
     from faster_whisper import WhisperModel
     from kokoro_onnx import Kokoro
 
+    from professor_core.speaking import SPEECH_SAMPLE_RATE
+
     # int8 weights with float16 math: 1.1 GB of GPU memory, 0.25 s per sentence in the spike.
     whisper = WhisperModel(str(folder / WHISPER_FOLDER), device="cuda", compute_type="int8_float16")
     kokoro = Kokoro(str(folder / KOKORO_MODEL), str(folder / KOKORO_VOICES))
-    models = SpeechModels(whisper=whisper, kokoro=kokoro)
+    bilingual = BilingualSpeech.load(folder / SUPERTONIC_FOLDER, SPEECH_SAMPLE_RATE)
+    models = SpeechModels(whisper=whisper, kokoro=kokoro, bilingual=bilingual)
     warm_up(models)
     return models
 
@@ -232,6 +338,8 @@ def warm_up(models: SpeechModels) -> None:
     for _ in segments:
         pass
     models.kokoro.create("Oi.", voice=TEACHER_VOICE, lang=KOKORO_LANGUAGES["pt"])
+    if models.bilingual:
+        models.bilingual.say("Oi.", next(iter(BILINGUAL_VOICES)), "pt")
 
 
 StatusListener = Callable[[VoiceStatus], Awaitable[None]]

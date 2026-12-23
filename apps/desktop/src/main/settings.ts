@@ -39,7 +39,7 @@ export const DEFAULT_TALK: TalkSettings = {
   autoPauseMinutes: 3
 }
 
-/** Voice starts off, since it downloads about 2 GB of speech models the first time. */
+/** Voice starts off, since it downloads about 2.4 GB of speech models the first time. */
 export const DEFAULT_VOICE: VoiceConfig = {
   enabled: false,
   speakAnswers: true,

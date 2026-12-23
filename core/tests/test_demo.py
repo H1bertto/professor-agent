@@ -65,7 +65,7 @@ def test_says_the_questions_once_voice_is_ready() -> None:
 
     engine._models = SpeechModels(whisper=None, kokoro=FakeKokoro())
     # The turn where the student tries a sentence in English.
-    response = client.get("/demo/questions/2.wav")
+    response = client.get("/demo/questions/2.wav?voice=alex")
     assert response.headers["content-type"] == "audio/wav"
     with wave.open(io.BytesIO(response.content)) as wav:
         assert (wav.getnchannels(), wav.getframerate()) == (1, SPEECH_SAMPLE_RATE)

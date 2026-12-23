@@ -1,6 +1,6 @@
 # Voices
 
-The teacher speaks with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), on your computer. This guide shows how to change the voice, and how to add another one to the app.
+The teacher speaks on your computer, with [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) (OpenRAIL-M) or [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0). Supertonic's license forbids some uses, such as passing its speech off as a person's: if you publish a recording, say that the voice is generated. This guide shows how to change the voice, and how to add another one to the app.
 
 Voice needs the core's `voice` extra and an NVIDIA graphics card: see [`core/README.md`](../core/README.md#voice).
 
@@ -12,18 +12,21 @@ Open the settings window (tray menu > **Settings and credits**), and turn voice 
 - **English words in the answers:** in the teacher's voice, or in a native English voice, which says English phrases and whole sentences.
 - **Native English voice:** who that is.
 
-| Setting | Voices |
-|---|---|
-| Teacher's voice | **Dora** (female, the default), Alex (male) |
-| Native English voice | **Heart** (female, the default), Bella (female), Michael, Fenrir, Puck, Adam (male) |
+| Setting                                             | Voices                                                                              |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Teacher's voice, the same in Portuguese and English | F1 to F5 (female), M1 to M5 (male)                                                  |
+| Teacher's voice, Portuguese only                    | **Dora** (female, the default), Alex (male)                                         |
+| Native English voice                                | **Heart** (female, the default), Bella (female), Michael, Fenrir, Puck, Adam (male) |
 
 The voice and the avatar are separate settings. Professora goes with Dora, and Professor goes with Alex: see [avatars](avatars.md).
 
 ## Downloads
 
-You do not download voices one by one. The first time you turn voice on, the core downloads about 2 GB of speech models, and all 54 Kokoro voices come in one of those files, `kokoro-v1.0/voices-v1.0.bin`. It goes to `~/.local/share/professor-agent/models`, or to the folder in `PROFESSOR_CORE_MODELS`.
+You do not download voices one by one. The first time you turn voice on, the core downloads about 2.4 GB of speech models, and all 54 Kokoro voices come in one of those files, `kokoro-v1.0/voices-v1.0.bin`. It goes to `~/.local/share/professor-agent/models`, or to the folder in `PROFESSOR_CORE_MODELS`.
 
-The settings offer eight of them. To use another one, add it to the app as below.
+The ten bilingual voices are in the `supertonic-3` folder.
+
+The settings offer eight of Kokoro's. To use another one, add it to the app as below.
 
 ## Listen to a voice
 
@@ -39,7 +42,7 @@ It writes a WAV file to `spikes/voice-choices/output`. A Portuguese voice says t
 
 ## Add a Kokoro voice to the app
 
-The name must be in four files. This example adds `af_nicole` as a native English voice. For a teacher's voice, use `TeacherVoice` and `TEACHER_VOICES` in the same places.
+The name must be in four files. This example adds `af_nicole` as a native English voice. For a teacher's voice, use `TeacherVoice`, and `KOKORO_TEACHER_VOICES` in the core and `TEACHER_VOICES` and `TEACHER_VOICE_NAMES` in the desktop.
 
 1. [`core/src/professor_core/protocol.py`](../core/src/professor_core/protocol.py): add `"nicole"` to `NativeVoice`.
 2. [`core/src/professor_core/speaking.py`](../core/src/professor_core/speaking.py): add `"nicole": "af_nicole"` to `NATIVE_VOICES`.
@@ -56,5 +59,5 @@ Change `teacherVoice` or `nativeVoice` in `DEFAULT_VOICE`, in [`apps/desktop/src
 
 ## What is not supported yet
 
-- **Voices from outside Kokoro**, such as cloned voices or other voice packs. The app has no import for them. Do not replace `voices-v1.0.bin`: when its size changes, the core downloads the original again.
+- **Voices from outside Kokoro and Supertonic**, such as cloned voices or other voice packs. The app has no import for them. Do not replace `voices-v1.0.bin`: when its size changes, the core downloads the original again.
 - **Other languages.** The teacher speaks Brazilian Portuguese and English, although Kokoro also has voices for Spanish, French, Italian, Japanese, and others.

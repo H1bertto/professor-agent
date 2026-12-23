@@ -63,7 +63,7 @@ Frames carry no id. Microphone frames belong to the listening between `listen.st
 - `speakAnswers` also speaks the answers, including answers to typed questions.
 - `spokenLanguage` is `auto`, `pt`, or `en`: the language the student speaks. `auto` detects it, choosing only between Portuguese and English.
 - `englishVoice` is `teacher` (the teacher's own voice says English words with English pronunciation) or `native` (a native English voice says English phrases and sentences).
-- `teacherVoice` is `dora` or `alex`, the teacher's Portuguese voice.
+- `teacherVoice` is `f1` to `f5` or `m1` to `m5`, which say Portuguese and English in one voice, or `dora` or `alex`, Kokoro's Portuguese voices.
 - `nativeVoice` is `heart`, `bella`, `michael`, `fenrir`, `puck`, or `adam`, the native English voice.
 
 ## Core to desktop

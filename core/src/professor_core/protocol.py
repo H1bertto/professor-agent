@@ -118,7 +118,8 @@ class Hello(Message):
     token: str | None = Field(default=None, max_length=256, repr=False)
 
 
-TeacherVoice = Literal["dora", "alex"]
+# Dora and Alex speak with Kokoro. The others are the bilingual voices, in bilingual.py.
+TeacherVoice = Literal["dora", "alex", "f1", "f2", "f3", "f4", "f5", "m1", "m2", "m3", "m4", "m5"]
 NativeVoice = Literal["heart", "bella", "michael", "fenrir", "puck", "adam"]
 
 

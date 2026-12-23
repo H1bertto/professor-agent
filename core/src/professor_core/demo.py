@@ -16,16 +16,16 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response, StreamingResponse
 
-from professor_core.protocol import SpokenLanguage
+from professor_core.protocol import VOICE_OFF, SpokenLanguage, TeacherVoice
 from professor_core.speaking import (
     SPEECH_SAMPLE_RATE,
     Piece,
     SentenceSplitter,
-    Voices,
     pcm_frames,
     render_sentence,
+    voices_for,
 )
-from professor_core.speech_models import VoiceEngine
+from professor_core.speech_models import SpeechModels, VoiceEngine
 
 # With the second or so the voice needs to start, long enough to see the avatar think.
 THINKING_S = 0.8
@@ -78,9 +78,8 @@ SCRIPT = (
     ),
 )
 
-# Another voice than the teacher's, so it is clear who speaks. One voice says both languages, as a
-# Brazilian student does.
-STUDENT_VOICE = Voices(teacher="pm_alex")
+# Another voice than the teacher's, so it is clear who speaks. It is the same in both languages.
+STUDENT_VOICE = "m1"
 
 
 def answer_for(messages: list[dict[str, Any]]) -> str:
@@ -98,11 +97,11 @@ def demo_router(engine: VoiceEngine) -> APIRouter:
         return {"questions": [turn.question for turn in SCRIPT]}
 
     @router.get("/questions/{index}.wav")
-    async def question(index: int) -> Response:
+    async def question(index: int, voice: TeacherVoice = STUDENT_VOICE) -> Response:
         """The student's voice, for the desktop to play while it types the question."""
         if not 0 <= index < len(SCRIPT) or engine.models is None:
             raise HTTPException(404, "There is no such question, or voice is not ready.")
-        wav = await asyncio.to_thread(say_question, engine.models.kokoro, SCRIPT[index])
+        wav = await asyncio.to_thread(say_question, engine.models, SCRIPT[index], voice)
         return Response(wav, media_type="audio/wav")
 
     @router.post("/v1/chat/completions")
@@ -116,15 +115,17 @@ def demo_router(engine: VoiceEngine) -> APIRouter:
     return router
 
 
-def say_question(kokoro: Any, turn: Turn) -> bytes:
-    """The question as a WAV file. Blocks while Kokoro runs."""
+def say_question(models: SpeechModels, turn: Turn, voice: TeacherVoice = STUDENT_VOICE) -> bytes:
+    """The question as a WAV file. Blocks while the speech model runs."""
+    config = VOICE_OFF.model_copy(update={"teacher_voice": voice})
+    voices = voices_for(config, models.bilingual)
     splitter = SentenceSplitter()
     pieces = [Piece(text, lang) for text, lang in _by_language(turn)]
     sentences = [*splitter.feed(pieces), splitter.flush()]
     parts = [
         part
         for sentence in sentences
-        for part in render_sentence(kokoro, sentence, "teacher", STUDENT_VOICE)
+        for part in render_sentence(models.kokoro, sentence, "teacher", voices)
     ]
     file = io.BytesIO()
     with wave.open(file, "wb") as wav:

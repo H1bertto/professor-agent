@@ -10,7 +10,9 @@ import {
   demoMode,
   demoProvider,
   DemoStudent,
+  demoStudentVoice,
   demoUrl,
+  demoVoice,
   loadQuestions,
   loadVoices,
   NEXT_DELAY_MS,
@@ -42,6 +44,17 @@ describe('demo options', () => {
     expect(demoMode(['electron', '.'])).toBeNull()
   })
 
+  it('lets other voices be picked, and keeps its own when there is no such voice', () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    expect(demoVoice(['--demo', '--teacher=F5']).teacherVoice).toBe('f5')
+    expect(demoStudentVoice(['--demo', '--student=alex'])).toBe('alex')
+    expect(log).not.toHaveBeenCalled()
+    expect(demoVoice(['--teacher=nobody'])).toEqual(demoVoice([]))
+    expect(log).toHaveBeenCalledOnce()
+    expect(demoStudentVoice([])).not.toBe(demoVoice([]).teacherVoice)
+    log.mockRestore()
+  })
+
   it('points the core at its own demo', () => {
     expect(demoUrl(SOCKET)).toBe('http://127.0.0.1:8765/demo')
     expect(demoProvider(SOCKET).baseUrl).toBe('http://127.0.0.1:8765/demo/v1')
@@ -53,10 +66,10 @@ describe('demo options', () => {
 
   it('loads the voice of every question', async () => {
     const request = vi.fn(async () => new Response(new Uint8Array([7])))
-    expect(await loadVoices(SOCKET, 2, request)).toHaveLength(2)
-    expect(request).toHaveBeenLastCalledWith('http://127.0.0.1:8765/demo/questions/1.wav')
+    expect(await loadVoices(SOCKET, 2, 'm1', request)).toHaveLength(2)
+    expect(request).toHaveBeenLastCalledWith('http://127.0.0.1:8765/demo/questions/1.wav?voice=m1')
     const missing = vi.fn(async () => new Response(null, { status: 404 }))
-    await expect(loadVoices(SOCKET, 1, missing)).rejects.toThrow('could not say')
+    await expect(loadVoices(SOCKET, 1, 'm1', missing)).rejects.toThrow('could not say')
   })
 
   it('explains an older core, and refuses a script it does not understand', async () => {

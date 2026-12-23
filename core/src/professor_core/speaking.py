@@ -15,6 +15,7 @@ from typing import Any, Literal
 import numpy as np
 from loguru import logger
 
+from professor_core.bilingual import BilingualSpeech
 from professor_core.markup import TextPiece
 from professor_core.protocol import (
     AudioKind,
@@ -31,7 +32,7 @@ SPEECH_SAMPLE_RATE = 24_000
 TEACHER_VOICE = "pf_dora"
 NATIVE_ENGLISH_VOICE = "af_heart"
 # The voices the settings offer, by the names the protocol uses, and their Kokoro names.
-TEACHER_VOICES = {"dora": "pf_dora", "alex": "pm_alex"}
+KOKORO_TEACHER_VOICES = {"dora": "pf_dora", "alex": "pm_alex"}
 NATIVE_VOICES = {
     "heart": "af_heart",
     "bella": "af_bella",
@@ -137,17 +138,24 @@ class SpokenPart:
 
 @dataclass(frozen=True)
 class Voices:
-    """The Kokoro voices of one answer: the teacher's, and the native English one."""
+    """The voices of one answer: the teacher's, and Kokoro's native English one."""
 
     teacher: str = TEACHER_VOICE
     native: str = NATIVE_ENGLISH_VOICE
+    # Set when the teacher's voice is a bilingual one, instead of one of Kokoro's.
+    bilingual: BilingualSpeech | None = None
 
 
 DEFAULT_VOICES = Voices()
 
 
-def voices_for(config: VoiceConfig) -> Voices:
-    return Voices(TEACHER_VOICES[config.teacher_voice], NATIVE_VOICES[config.native_voice])
+def voices_for(config: VoiceConfig, bilingual: BilingualSpeech | None = None) -> Voices:
+    native = NATIVE_VOICES[config.native_voice]
+    if config.teacher_voice in KOKORO_TEACHER_VOICES:
+        return Voices(KOKORO_TEACHER_VOICES[config.teacher_voice], native)
+    if bilingual is None:
+        return Voices(native=native)
+    return Voices(config.teacher_voice, native, bilingual)
 
 
 def render_sentence(
@@ -172,7 +180,7 @@ def _render_one(
     if not _has_words(pieces):
         return []
     if english_voice == "teacher":
-        return [_in_teacher_voice(kokoro, pieces, voices.teacher)]
+        return [_in_teacher_voice(kokoro, pieces, voices)]
     # The native voice says the longer English runs. Everything between them, short English
     # words included, is one part in the teacher's voice.
     parts = []
@@ -183,21 +191,26 @@ def _render_one(
             samples, _ = kokoro.create(text, voice=voices.native, lang=KOKORO_LANGUAGES["en"])
             parts.append(SpokenPart(text, "en", with_even_pause(samples, text)))
         elif _has_words(run):
-            parts.append(_in_teacher_voice(kokoro, run, voices.teacher))
+            parts.append(_in_teacher_voice(kokoro, run, voices))
     return parts
 
 
-def _in_teacher_voice(kokoro: Any, pieces: list[Piece], voice: str) -> SpokenPart:
+def _in_teacher_voice(kokoro: Any, pieces: list[Piece], voices: Voices) -> SpokenPart:
     """Each piece becomes phonemes in its own language, and they are rendered in one pass, so
     the sentence keeps one rhythm (variant C of the mixed-language spike)."""
+    text = _text(pieces)
+    if voices.bilingual:
+        # Portuguese with some English stays Portuguese, which this model reads well.
+        lang: SpokenLanguage = "pt" if any(piece.lang == "pt" for piece in pieces) else "en"
+        samples = voices.bilingual.say(text, voices.teacher, lang)
+        return SpokenPart(text, _main(pieces), with_even_pause(samples, text))
     phonemes = " ".join(
         _without_letter_names(
             kokoro.tokenizer.phonemize(piece.text, KOKORO_LANGUAGES[piece.lang]).strip()
         )
         for piece in pieces
     )
-    samples, _ = kokoro.create(phonemes, voice=voice, is_phonemes=True)
-    text = _text(pieces)
+    samples, _ = kokoro.create(phonemes, voice=voices.teacher, is_phonemes=True)
     samples = without_final_hiss(samples, phonemes)
     return SpokenPart(text, _main(pieces), with_even_pause(samples, text))
 

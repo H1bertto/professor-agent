@@ -1,7 +1,12 @@
 import { app } from 'electron'
 import type { Answer, AskResult, VoiceStatusView } from '../shared/api'
 import type { AvatarChoice } from '../shared/avatar'
-import type { ProviderConfig, VoiceConfig } from '../shared/core-protocol'
+import {
+  TEACHER_VOICES,
+  type ProviderConfig,
+  type TeacherVoice,
+  type VoiceConfig
+} from '../shared/core-protocol'
 import { readWav } from './dev-voice'
 
 // A scripted conversation, to show the app or record a video without an AI provider. The core
@@ -34,17 +39,37 @@ export function demoProvider(socketUrl: string): ProviderConfig {
   }
 }
 
-// The demo always looks and sounds the same, whatever the settings say: Professora, with Dora's
-// voice in Portuguese and a native voice in English. PROFESSOR_AVATAR still picks another avatar.
+// The demo always looks and sounds the same, whatever the settings say. PROFESSOR_AVATAR still picks
+// another avatar, and `npm run demo -- --teacher=f5 --student=m3` picks other voices.
 export const DEMO_AVATAR: AvatarChoice = { kind: 'vrm', id: 'builtin:professora' }
 export const DEMO_TEACHER_NAME = 'Professora'
-export const DEMO_VOICE: VoiceConfig = {
-  enabled: true,
-  speakAnswers: true,
-  spokenLanguage: 'auto',
-  englishVoice: 'native',
-  teacherVoice: 'dora',
-  nativeVoice: 'heart'
+export const DEMO_TEACHER_VOICE: TeacherVoice = 'f3'
+export const DEMO_STUDENT_VOICE: TeacherVoice = 'm1'
+
+/** One voice for both languages, so the teacher never seems to change into someone else. */
+export function demoVoice(argv = process.argv): VoiceConfig {
+  return {
+    enabled: true,
+    speakAnswers: true,
+    spokenLanguage: 'auto',
+    englishVoice: 'teacher',
+    teacherVoice: voiceOption(argv, 'teacher') ?? DEMO_TEACHER_VOICE,
+    nativeVoice: 'heart'
+  }
+}
+
+export function demoStudentVoice(argv = process.argv): TeacherVoice {
+  return voiceOption(argv, 'student') ?? DEMO_STUDENT_VOICE
+}
+
+function voiceOption(argv: string[], name: string): TeacherVoice | undefined {
+  const option = argv.find((argument) => argument.startsWith(`--${name}=`))
+  const value = option?.slice(name.length + 3).toLowerCase()
+  const voice = TEACHER_VOICES.find((candidate) => candidate === value)
+  if (option && !voice) {
+    console.log(`There is no voice "${value}". The voices are: ${TEACHER_VOICES.join(', ')}.`)
+  }
+  return voice
 }
 
 export async function loadQuestions(
@@ -64,11 +89,12 @@ export async function loadQuestions(
 export async function loadVoices(
   socketUrl: string,
   count: number,
+  voice: TeacherVoice,
   request: typeof fetch = fetch
 ): Promise<Uint8Array[]> {
   const voices: Uint8Array[] = []
   for (let index = 0; index < count; index++) {
-    const response = await request(`${demoUrl(socketUrl)}/questions/${index}.wav`)
+    const response = await request(`${demoUrl(socketUrl)}/questions/${index}.wav?voice=${voice}`)
     if (!response.ok) throw new Error("The core could not say the student's questions.")
     voices.push(new Uint8Array(await response.arrayBuffer()))
   }

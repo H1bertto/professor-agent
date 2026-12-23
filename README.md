@@ -58,7 +58,7 @@ npm install
 npm run dev
 ```
 
-Then open **Settings and credits** in the tray menu, and add the API key of your AI provider. To talk by voice, turn it on in the same window. The first time, the core downloads about 2 GB of speech models.
+Then open **Settings and credits** in the tray menu, and add the API key of your AI provider. To talk by voice, turn it on in the same window. The first time, the core downloads about 2.4 GB of speech models.
 
 To see it without an API key, run `npm run demo` in the second terminal instead: a scripted conversation, with the real avatar and voice ([more](apps/desktop/README.md#demo)).
 

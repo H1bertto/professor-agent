@@ -31,6 +31,16 @@ export interface FormState {
 }
 
 export const TEACHER_VOICE_NAMES: Record<TeacherVoice, string> = {
+  f1: 'F1 (female, bilingual)',
+  f2: 'F2 (female, bilingual)',
+  f3: 'F3 (female, bilingual)',
+  f4: 'F4 (female, bilingual)',
+  f5: 'F5 (female, bilingual)',
+  m1: 'M1 (male, bilingual)',
+  m2: 'M2 (male, bilingual)',
+  m3: 'M3 (male, bilingual)',
+  m4: 'M4 (male, bilingual)',
+  m5: 'M5 (male, bilingual)',
   dora: 'Dora (female)',
   alex: 'Alex (male)'
 }

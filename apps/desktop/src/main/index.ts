@@ -40,10 +40,11 @@ import {
 import {
   DEMO_AVATAR,
   DEMO_TEACHER_NAME,
-  DEMO_VOICE,
   demoMode,
   demoProvider,
   DemoStudent,
+  demoStudentVoice,
+  demoVoice,
   loadQuestions,
   loadVoices
 } from './demo'
@@ -109,7 +110,7 @@ async function start(): Promise<void> {
     ...tutorSettings.configureMessage(),
     ...(devProvider && { provider: devProvider }),
     ...(devVoice && { voice: devVoice }),
-    ...(demo && { provider: demoProvider(coreSocketUrl()), voice: DEMO_VOICE })
+    ...(demo && { provider: demoProvider(coreSocketUrl()), voice: demoVoice() })
   })
   core.start()
   registerSettingsHandlers(tutorSettings, coreStatus)
@@ -205,7 +206,7 @@ async function start(): Promise<void> {
     demo === 'typed'
       ? new DemoStudent({
           loadQuestions: () => loadQuestions(coreSocketUrl()),
-          loadVoices: (count) => loadVoices(coreSocketUrl(), count),
+          loadVoices: (count) => loadVoices(coreSocketUrl(), count, demoStudentVoice()),
           type: (text) => companions.typeQuestion(text),
           say: (wav) => companions.sayQuestion(wav),
           ask: (question) => tutor.ask(question),
