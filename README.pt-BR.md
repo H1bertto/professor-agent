@@ -12,8 +12,8 @@ A maioria dos projetos open source de avatar com IA é de companhia. O Professor
 
 ## O que está planejado
 
-- **Avatar sobreposto.** Um personagem VRM (3D) ou estilo PNGTuber (2D) por cima de qualquer app. O clique passa por tudo, menos pelo avatar. Escolha um dos sete professores que vêm com o app, como o Hoot, a coruja mascote, ou traga o seu do VRoid Studio ([avatares](docs/avatars.md)).
-- **Conversa por voz** em português e inglês, e dá para interromper a qualquer momento.
+- **Avatar sobreposto.** Um personagem VRM (3D) ou estilo PNGTuber (2D) por cima de qualquer app. O clique passa por tudo, menos pelo avatar. Escolha um dos oito professores que vêm com o app, como o Hoot, a coruja mascote, ou traga o seu do VRoid Studio ([avatares](docs/avatars.md)).
+- **Conversa por voz** em português e inglês, e dá para interromper a qualquer momento. Escolha uma voz feminina ou masculina ([vozes](docs/voices.md)).
 - **Prática de idiomas.** Conversas de imersão, correções em cartões ao lado e respostas no seu nível (CEFR A1 a C2).
 - **Modo tutor para qualquer assunto**, com uma lousa para anotações, fórmulas e código.
 - **Memória de progresso** guardada no seu computador: sessões, vocabulário novo e erros que se repetem.

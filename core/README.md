@@ -38,6 +38,8 @@ The first time the desktop turns voice on, the core downloads about 2 GB into th
 
 On Linux, the CUDA libraries come from the `nvidia-cublas-cu12` and `nvidia-cudnn-cu12` wheels, and the core loads them by path before the first use of the GPU, so nothing needs to be on `LD_LIBRARY_PATH`.
 
+To change the teacher's voice or add another one, see [`docs/voices.md`](../docs/voices.md).
+
 ```bash
 curl http://127.0.0.1:8765/health
 ```
