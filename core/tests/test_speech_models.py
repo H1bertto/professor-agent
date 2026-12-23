@@ -1,5 +1,6 @@
 import functools
 import hashlib
+import os
 import threading
 from collections.abc import Iterator
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -14,6 +15,7 @@ from professor_core.speech_models import (
     ModelFile,
     SpeechModels,
     VoiceEngine,
+    add_cuda_folders_to_path,
     cuda_load_order,
     download_models,
     missing_files,
@@ -108,6 +110,17 @@ def test_loads_cuda_libraries_in_dependency_order() -> None:
     ]
     ordered = [path.name for path in cuda_load_order(Path(name) for name in names)]
     assert ordered == ["libcublasLt.so.12", "libcublas.so.12", "libcudnn.so.9", "libcudnn_ops.so.9"]
+
+
+def test_puts_the_cuda_folders_on_the_windows_path_once(tmp_path: Path) -> None:
+    folders = [tmp_path / "nvidia" / package / "bin" for package in ("cublas", "cudnn")]
+    for folder in folders:
+        folder.mkdir(parents=True)
+    env = {"PATH": "system"}
+    assert add_cuda_folders_to_path([str(tmp_path)], env) == [str(folder) for folder in folders]
+    assert env["PATH"].split(os.pathsep) == [*map(str, folders), "system"]
+    assert add_cuda_folders_to_path([str(tmp_path)], env) == []
+    assert env["PATH"].split(os.pathsep) == [*map(str, folders), "system"]
 
 
 class StatusLog:

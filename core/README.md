@@ -48,7 +48,7 @@ uv sync --extra voice
 
 The first time the desktop turns voice on, the core downloads about 2.4 GB into the models folder: faster-whisper large-v3-turbo for speech-to-text, and Kokoro and Supertonic for text-to-speech. Each file is pinned to one release and checked against its SHA-256 before it is used. The core loads the models once and shares them between connections.
 
-On Linux, the CUDA libraries come from the `nvidia-cublas-cu12` and `nvidia-cudnn-cu12` wheels, and the core loads them by path before the first use of the GPU, so nothing needs to be on `LD_LIBRARY_PATH`.
+The CUDA libraries come from the `nvidia-cublas-cu12` and `nvidia-cudnn-cu12` wheels, so you do not need to install CUDA. The core finds them by itself before the first use of the GPU: on Linux it loads them by path, and on Windows it adds their folders to its own `PATH`.
 
 To change the teacher's voice or add another one, see [`docs/voices.md`](../docs/voices.md).
 

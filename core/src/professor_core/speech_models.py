@@ -14,7 +14,7 @@ import site
 import sys
 import urllib.error
 import urllib.request
-from collections.abc import Awaitable, Callable, Iterable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping, MutableMapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -256,11 +256,14 @@ def download_models(
 
 
 def preload_cuda_libraries(roots: Iterable[str] | None = None) -> list[str]:
-    """Loads cuBLAS and cuDNN from the pip wheels by full path.
+    """Makes cuBLAS and cuDNN from the pip wheels available, and returns what it loaded or added.
 
     ctranslate2 opens them by name when it first uses the GPU, and the wheels are not on the
-    library path. Once loaded, those lookups find them. Only Linux needs this.
+    library path. On Linux, once they are loaded by full path, those lookups find them. On
+    Windows, their folders go on this process's `PATH`.
     """
+    if sys.platform == "win32":
+        return add_cuda_folders_to_path(roots if roots is not None else site.getsitepackages())
     if sys.platform != "linux":
         return []
     loaded: list[str] = []
@@ -273,6 +276,22 @@ def preload_cuda_libraries(roots: Iterable[str] | None = None) -> list[str]:
                 ctypes.CDLL(str(library), mode=ctypes.RTLD_GLOBAL)
                 loaded.append(library.name)
     return loaded
+
+
+def add_cuda_folders_to_path(
+    roots: Iterable[str], env: MutableMapping[str, str] = os.environ
+) -> list[str]:
+    """Puts the DLL folders of the wheels first on `PATH`, once."""
+    path = env.get("PATH", "")
+    folders = [
+        str(folder)
+        for root in roots
+        for package in ("cublas", "cudnn")
+        if (folder := Path(root) / "nvidia" / package / "bin").is_dir()
+    ]
+    added = [folder for folder in folders if folder not in path.split(os.pathsep)]
+    env["PATH"] = os.pathsep.join([*added, path] if path else added)
+    return added
 
 
 def cuda_load_order(libraries: Iterable[Path]) -> list[Path]:
