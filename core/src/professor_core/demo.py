@@ -56,7 +56,7 @@ SCRIPT = (
         "Agora é com você: como é que você ia dizer que a entrevista foi moleza?",
     ),
     Turn(
-        "Hmm, acho que é... The interview was piece of cake?",
+        "Então eu digo... The interview was piece of cake?",
         "pt",
         "[surprised] Nossa, foi quase! Só faltou uma palavrinha ali no meio. "
         "Olha só: <en>The interview was a piece of cake.</en> Tenta de novo!",
@@ -78,8 +78,9 @@ SCRIPT = (
     ),
 )
 
-# Another voice than the teacher's, so it is clear who speaks.
-STUDENT_VOICES = Voices(teacher="pm_alex", native="am_michael")
+# Another voice than the teacher's, so it is clear who speaks. One voice says both languages, as a
+# Brazilian student does.
+STUDENT_VOICE = Voices(teacher="pm_alex")
 
 
 def answer_for(messages: list[dict[str, Any]]) -> str:
@@ -123,7 +124,7 @@ def say_question(kokoro: Any, turn: Turn) -> bytes:
     parts = [
         part
         for sentence in sentences
-        for part in render_sentence(kokoro, sentence, "native", STUDENT_VOICES)
+        for part in render_sentence(kokoro, sentence, "teacher", STUDENT_VOICE)
     ]
     file = io.BytesIO()
     with wave.open(file, "wb") as wav:

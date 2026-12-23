@@ -149,7 +149,7 @@ def render_sentence(
     kokoro: Any, pieces: list[Piece], english_voice: EnglishVoice, voices: Voices = DEFAULT_VOICES
 ) -> list[SpokenPart]:
     """The audio for one sentence. Blocks while Kokoro runs, so call it from a thread."""
-    pieces = _merge_blank_pieces(pieces)
+    pieces = _merge_pieces(pieces)
     if not _has_words(pieces):
         return []
     if english_voice == "teacher":
@@ -172,7 +172,9 @@ def _in_teacher_voice(kokoro: Any, pieces: list[Piece], voice: str) -> SpokenPar
     """Each piece becomes phonemes in its own language, and they are rendered in one pass, so
     the sentence keeps one rhythm (variant C of the mixed-language spike)."""
     phonemes = " ".join(
-        kokoro.tokenizer.phonemize(piece.text, KOKORO_LANGUAGES[piece.lang]).strip()
+        _without_letter_names(
+            kokoro.tokenizer.phonemize(piece.text, KOKORO_LANGUAGES[piece.lang]).strip()
+        )
         for piece in pieces
     )
     samples, _ = kokoro.create(phonemes, voice=voice, is_phonemes=True)
@@ -219,14 +221,29 @@ def _word_count(pieces: list[Piece]) -> int:
     return sum(1 for word in _text(pieces).split() if _HAS_WORDS.search(word))
 
 
-def _merge_blank_pieces(pieces: list[Piece]) -> list[Piece]:
-    """Joins spaces to the piece before them, so "<en>since</en> <en>for</en>" keeps its space.
+# Said alone, as in "é, sim", espeak reads these as the names of the letters: "e agudo".
+_LETTER_NAMES = {
+    "ˌɛaɡˈudʊ": "ˈɛ",
+    "ˌaɡrˈavi": "ˈa",
+    "ˌɔsirkũŋflˈɛksʊ": "ˈo",
+}
 
-    Each part's text is then a piece of the answer as the bubble shows it, for the subtitles.
+
+def _without_letter_names(phonemes: str) -> str:
+    for name, sound in _LETTER_NAMES.items():
+        phonemes = phonemes.replace(name, sound)
+    return phonemes
+
+
+def _merge_pieces(pieces: list[Piece]) -> list[Piece]:
+    """Joins the pieces of one language that follow each other, and spaces to the piece before.
+
+    The model streams a word or less at a time. Turned into phonemes one by one, every word came
+    out stressed, as if read from a list, and "é" became the name of the letter, "e agudo".
     """
     merged: list[Piece] = []
     for piece in pieces:
-        if piece.text.strip():
+        if piece.text.strip() and not (merged and merged[-1].lang == piece.lang):
             merged.append(piece)
         elif merged:
             merged[-1] = Piece(merged[-1].text + piece.text, merged[-1].lang)

@@ -70,6 +70,6 @@ def test_says_the_questions_once_voice_is_ready() -> None:
     with wave.open(io.BytesIO(response.content)) as wav:
         assert (wav.getnchannels(), wav.getframerate()) == (1, SPEECH_SAMPLE_RATE)
         assert wav.getnframes() > 4800
-    # Never the teacher's voices.
-    assert FakeKokoro.voices == ["pm_alex", "am_michael"]
+    # One voice for both languages, and never the teacher's.
+    assert set(FakeKokoro.voices) == {"pm_alex"}
     assert client.get("/demo/questions/99.wav").status_code == 404

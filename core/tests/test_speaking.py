@@ -1,4 +1,5 @@
 import asyncio
+from types import SimpleNamespace
 from typing import Any, get_args
 
 import numpy as np
@@ -122,6 +123,20 @@ def test_the_teachers_voice_renders_a_mixed_sentence_in_one_pass() -> None:
     assert [(part.text, part.lang) for part in parts] == [("Usamos since aqui.", "pt")]
 
 
+def test_words_that_stream_one_by_one_are_pronounced_together() -> None:
+    kokoro = FakeKokoro()
+    words = ["Agora ", "é ", "com ", "você."]
+    render_sentence(kokoro, [Piece(word, "pt") for word in words], "teacher")
+    assert [call["text"] for call in kokoro.calls] == ["<pt-br:Agora é com você.>"]
+
+
+def test_an_accented_letter_alone_is_not_read_as_its_name() -> None:
+    kokoro = FakeKokoro()
+    kokoro.tokenizer = SimpleNamespace(phonemize=lambda text, lang: "ˌɛaɡˈudʊ, sˈiŋ")
+    render_sentence(kokoro, [Piece("É, sim", "pt")], "teacher")
+    assert [call["text"] for call in kokoro.calls] == ["ˈɛ, sˈiŋ"]
+
+
 def test_the_native_voice_says_longer_english_runs() -> None:
     kokoro = FakeKokoro()
     sentence = [
@@ -176,9 +191,7 @@ def test_a_space_between_two_english_spans_is_kept() -> None:
 
     native = FakeKokoro()
     parts = render_sentence(native, sentence, "native")
-    assert [call["text"] for call in native.calls] == [
-        "<en-us:since> <en-us:for> <pt-br:são diferentes.>"
-    ]
+    assert [call["text"] for call in native.calls] == ["<en-us:since for> <pt-br:são diferentes.>"]
     assert [part.text for part in parts] == ["since for são diferentes."]
 
     teacher = FakeKokoro()
