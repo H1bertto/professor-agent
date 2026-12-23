@@ -7,7 +7,7 @@ Professor Agent shows either a 3D avatar (VRM) or a 2D avatar (PNGTuber). Pick o
 | Avatar | Type | Author | License |
 |---|---|---|---|
 | Professora (default) | 3D (VRM 1.0) | Humberto Vieira, made with VRoid Studio | [VRM Public License 1.0](https://vrm.dev/licenses/1.0/), credit required: may be shared as it is, but changed copies may not be shared ([details](../THIRD_PARTY_NOTICES.md#professora-3d-avatar)) |
-| Professor | 3D (VRM 1.0) | Humberto Vieira (Hinttz), made with VRoid Studio | [VRM Public License 1.0](https://vrm.dev/licenses/1.0/): may be shared as it is, but changed copies may not be shared ([details](../THIRD_PARTY_NOTICES.md#professor-3d-avatar)) |
+| Professor | 3D (VRM 1.0) | Humberto Vieira, made with VRoid Studio | [VRM Public License 1.0](https://vrm.dev/licenses/1.0/), credit required: may be changed and shared ([details](../THIRD_PARTY_NOTICES.md#professor-3d-avatar)) |
 | Hoot | 3D (VRM 1.0) | Professor Agent contributors | MIT, and the VRM Public License 1.0 with every use allowed |
 | Seed-san | 3D (VRM 1.0) | VirtualCast, Inc. | [VRM Public License 1.0](https://vrm.dev/licenses/1.0/), credit required |
 | Hoot | 2D (PNGTuber) | Professor Agent contributors | MIT |
