@@ -204,6 +204,7 @@ export const IpcChannel = {
   overlaySpeechReport: 'overlay:speech-report',
   overlayConversation: 'overlay:conversation',
   askOpened: 'ask:opened',
+  askTyping: 'ask:typing',
   askSubmit: 'ask:submit',
   askClose: 'ask:close',
   bubbleAnswer: 'bubble:answer',
@@ -248,6 +249,8 @@ export interface AskApi {
   close(): void
   /** The box opened. It tells which teacher the student is talking to. */
   onOpened(listener: (info: { teacherName: string }) => void): () => void
+  /** The demo types a question in the box. It sends the whole text so far. */
+  onTyping(listener: (text: string) => void): () => void
 }
 
 /** Calls available to the answer bubble. */

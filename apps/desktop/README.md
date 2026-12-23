@@ -29,6 +29,20 @@ To chat, you need an API key from your provider. For Claude, create one at [cons
 
 The overlay must run on Windows (or macOS) to appear on top of other apps. On WSL, run the app from a clone on the Windows side. It reaches the core in WSL through `localhost`.
 
+## Demo
+
+A scripted conversation of about a minute and a half, to try the app without an API key or to record a video. A student learns an English expression, with questions and answers in Portuguese and English. Only the words are scripted: the avatar, the voice, and the subtitles are the real app. Quit the app first, if it is open, and start the core with its voice extra.
+
+```bash
+npm run demo
+```
+
+It starts 5 seconds after the voice is ready, and types the student's questions by itself. It uses your avatar, voices, and teacher's name, and it does not change your settings or call your AI provider.
+
+To ask the questions with your own voice, run `npm run demo:voice` and use the talk hotkey, or conversation mode if you chose it. The teacher gives the scripted answers in order, whatever you say, so follow the questions of the script.
+
+The script is in [`core/src/professor_core/demo.py`](../../core/src/professor_core/demo.py). Restart the core after a change.
+
 ## Development helpers
 
 These environment variables only work outside the packaged app:

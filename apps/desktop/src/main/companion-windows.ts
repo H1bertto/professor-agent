@@ -17,6 +17,8 @@ export interface CompanionOptions {
 export interface CompanionWindows {
   /** Opens the question box beside the avatar, or closes it if it is open. */
   toggleAsk(): void
+  /** Shows the question box with this text, for the demo. `null` closes it. */
+  typeQuestion(text: string | null): void
   showAnswer(answer: Answer): void
   /** For the development captures in debug-capture.ts. */
   readonly bubbleWindow: BrowserWindow
@@ -105,8 +107,22 @@ export function createCompanionWindows(
     bubble.hide()
   })
 
+  const typeQuestion = (text: string | null): void => {
+    if (ask.isDestroyed()) return
+    if (text !== null && !ask.isVisible()) {
+      if (!overlay.isVisible()) overlay.showInactive()
+      place()
+      // It does not take the focus, so it stays open while another app records the screen.
+      ask.showInactive()
+      ask.webContents.send(IpcChannel.askOpened, { teacherName: options.teacherName() })
+    }
+    ask.webContents.send(IpcChannel.askTyping, text ?? '')
+    if (text === null) ask.hide()
+  }
+
   return {
     toggleAsk,
+    typeQuestion,
     bubbleWindow: bubble,
     showAnswer: (answer) => {
       if (bubble.isDestroyed()) return

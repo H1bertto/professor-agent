@@ -37,6 +37,7 @@ import {
   FileMicrophone,
   SpeechRecorder
 } from './dev-voice'
+import { demoMode, demoProvider, DemoStudent, demoVoice, loadQuestions } from './demo'
 import { KeyVault } from './key-vault'
 import { registerOverlayControls } from './overlay-controls'
 import { createOverlayWindow } from './overlay-window'
@@ -56,6 +57,7 @@ applyDevProfile()
 
 // A second copy of the app would put a second avatar on the screen.
 if (!app.requestSingleInstanceLock()) {
+  if (demoMode()) console.log('Professor Agent is already open. Quit it first, in the tray menu.')
   app.quit()
 } else {
   app.whenReady().then(start)
@@ -93,10 +95,16 @@ async function start(): Promise<void> {
   // The client keeps this until the core is ready, and sends it again after every reconnection.
   const devProvider = devProviderOverride()
   const devVoice = devVoiceOverride()
+  const demo = demoMode()
+  const configuration = tutorSettings.configureMessage()
   core.send({
-    ...tutorSettings.configureMessage(),
+    ...configuration,
     ...(devProvider && { provider: devProvider }),
-    ...(devVoice && { voice: devVoice })
+    ...(devVoice && { voice: devVoice }),
+    ...(demo && {
+      provider: demoProvider(coreSocketUrl()),
+      voice: demoVoice(configuration.voice)
+    })
   })
   core.start()
   registerSettingsHandlers(tutorSettings, coreStatus)
@@ -184,8 +192,20 @@ async function start(): Promise<void> {
   const fileMicrophone = await FileMicrophone.load()
   const speechRecorder = SpeechRecorder.fromEnv()
   let devTalkPending = devTalkRequested()
+  const demoStudent =
+    demo === 'typed'
+      ? new DemoStudent({
+          loadQuestions: () => loadQuestions(coreSocketUrl()),
+          type: (text) => companions.typeQuestion(text),
+          ask: (question) => tutor.ask(question),
+          log: (text) => console.log(text)
+        })
+      : null
   const tutor = new Tutor(core, {
-    answer: (answer) => companions.showAnswer(answer),
+    answer: (answer) => {
+      companions.showAnswer(answer)
+      demoStudent?.answer(answer)
+    },
     pose: setPose,
     microphone: (on) => {
       if (fileMicrophone) fileMicrophone.set(on, (pcm) => tutor.hear(pcm))
@@ -201,6 +221,7 @@ async function start(): Promise<void> {
     },
     voiceStatus: (status) => {
       sendToSettingsWindow(IpcChannel.voiceStatusChanged, status)
+      demoStudent?.voiceStatus(status)
       if (devTalkPending && status.state === 'ready') {
         devTalkPending = false
         setTimeout(() => talk(), 1000)
@@ -313,7 +334,8 @@ async function start(): Promise<void> {
   const startingTalk = settings.get().talk
   const hotkeyProblem = setTalkHotkey(startingTalk.hotkey)
   if (hotkeyProblem) console.warn(`${hotkeyProblem} (${startingTalk.hotkey})`)
-  applyConversation(startingTalk)
+  // An open microphone would interrupt the typed demo.
+  if (demo !== 'typed') applyConversation(startingTalk)
   if (devConversationRequested()) tutor.setConversation(true, 0)
 
   app.on('second-instance', () => {
@@ -327,6 +349,7 @@ async function start(): Promise<void> {
     if (settingsSaved) return
     event.preventDefault()
     stopCursorTracking()
+    demoStudent?.stop()
     core.stop()
     globalShortcut.unregisterAll()
     settings.flush().finally(() => {

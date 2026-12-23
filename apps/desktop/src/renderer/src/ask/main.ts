@@ -18,6 +18,12 @@ api.onOpened(({ teacherName }) => {
   input.select()
 })
 
+api.onTyping((text) => {
+  input.value = text
+  // The end of a long question stays in view, as when someone types it.
+  input.scrollLeft = input.scrollWidth
+})
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault()
   if (!input.value.trim()) return

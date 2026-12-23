@@ -13,6 +13,7 @@ The Python side of Professor Agent. It talks to the student's AI provider, hears
 - `speech_models.py` downloads, checks, and loads the speech models.
 - `listening.py` finds the end of a spoken question, and turns it into text with faster-whisper.
 - `speaking.py` cuts the answer into sentences and speaks them with Kokoro.
+- `demo.py` holds a scripted conversation, to show the app without an AI provider.
 - `turn_recording.py` saves spoken questions to tune turn detection, only when `PROFESSOR_CORE_RECORD_TURNS` is set.
 
 ## Run
