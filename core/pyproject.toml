@@ -10,7 +10,7 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.141.1",
-    "pipecat-ai[anthropic]>=1.12,<2",
+    "pipecat-ai[anthropic]>=1.14,<2",
     "uvicorn[standard]>=0.54.0",
 ]
 
@@ -18,7 +18,7 @@ dependencies = [
 # Local speech: faster-whisper on an NVIDIA GPU, and Kokoro on the CPU. Install with
 # `uv sync --extra voice`. Without it, the core still answers typed questions.
 voice = [
-    "pipecat-ai[kokoro,whisper]>=1.12,<2",
+    "pipecat-ai[kokoro,whisper]>=1.14,<2",
     "nvidia-cublas-cu12>=12.9 ; sys_platform == 'linux' or sys_platform == 'win32'",
     "nvidia-cudnn-cu12==9.* ; sys_platform == 'linux' or sys_platform == 'win32'",
 ]
