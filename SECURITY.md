@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Professor Agent has no stable release yet. Security fixes land on the `main` branch.
+Professor Agent runs from the source code, and security fixes land on the `main` branch. Keep your copy up to date with `git pull`.
 
 ## Reporting a vulnerability
 

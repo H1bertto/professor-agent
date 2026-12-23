@@ -4,7 +4,7 @@ A local, open source study tutor that lives on your desktop. It appears as a 2D 
 
 [Leia em português](README.pt-BR.md)
 
-> **Status:** early development. The avatar overlay, text chat with your own AI provider, voice with a hotkey, and conversation mode work in development builds, and lessons with memory come next. There is nothing to install yet. Follow the progress in the [roadmap](docs/roadmap.md).
+> **Status:** the base is ready to use on Windows. The avatar, text chat with your own AI provider, voice, and conversation mode all work. You run it from the source code, in two terminals: see [Run it](#run-it). Lessons with memory come next, in the [roadmap](docs/roadmap.md).
 
 ## Why another AI avatar?
 
@@ -24,7 +24,7 @@ Most open source AI avatar projects are companions. Professor Agent is built to 
 - **Tutor mode for any subject**, with a board panel for notes, formulas, and code.
 - **Progress memory** stored on your machine: sessions, new vocabulary, recurring mistakes.
 - **Local LLMs**, such as Ollama and LM Studio.
-- **A Windows installer.** For now, you run the app from the source code.
+- **A Windows installer**, for people who do not use a terminal.
 
 ## How it works
 
@@ -41,9 +41,16 @@ They talk over a WebSocket on `localhost`. The reasons behind these choices are 
 
 Your audio and transcripts stay on your computer. The only data that leaves it is what goes to the AI provider you configured, with your own API key.
 
-## Development
+## Run it
 
-You need Node.js 22.12 or newer and [uv](https://docs.astral.sh/uv/). uv installs the right Python version for you. The app has two parts, so use two terminals, both starting at the root of the repository.
+You need [Git](https://git-scm.com), [Node.js](https://nodejs.org) 22.12 or newer and [uv](https://docs.astral.sh/uv/). uv installs the right Python version for you. The app has two parts, so use two terminals.
+
+```bash
+git clone https://github.com/H1bertto/professor-agent.git
+cd professor-agent
+```
+
+Start both terminals in this folder.
 
 ```bash
 # Terminal 1: the Python core
@@ -65,7 +72,9 @@ To see it without an API key, run `npm run demo` in the second terminal instead 
 
 Windows is the first target platform. Linux and macOS can work, but they are not tested yet. With WSL, the core can run inside it, but the desktop app must run on Windows: see [CONTRIBUTING.md](CONTRIBUTING.md#windows-and-wsl).
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+## Contributing
+
+Ideas, bug reports, and pull requests are welcome, in English or Portuguese. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

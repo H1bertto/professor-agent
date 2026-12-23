@@ -1,6 +1,6 @@
 # Contributing to Professor Agent
 
-Thanks for your interest. The project is in early development, so the best way to help right now is to try things, open issues, and discuss ideas.
+Thanks for your interest. The base of the project works, and the [roadmap](docs/roadmap.md) shows what comes next. You can help by trying the app, reporting bugs, suggesting ideas, or sending a pull request.
 
 By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
@@ -15,7 +15,7 @@ spikes/         Short experiments that answer one technical question
 
 ## Setup
 
-You need Node.js 22.12 or newer and [uv](https://docs.astral.sh/uv/). The [README](README.md#development) shows how to run the app. These are the checks, which CI also runs. Start each block at the root of the repository.
+You need Node.js 22.12 or newer and [uv](https://docs.astral.sh/uv/). The [README](README.md#run-it) shows how to run the app. These are the checks, which CI also runs. Start each block at the root of the repository.
 
 ```bash
 # Python core
