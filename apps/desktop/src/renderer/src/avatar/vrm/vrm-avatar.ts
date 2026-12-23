@@ -18,6 +18,7 @@ import {
   THINKING_GAZE
 } from '../motion'
 import type { AvatarRenderer } from '../types'
+import { softenVroidFaces } from './vroid-faces'
 
 const MAX_PIXEL_RATIO = 1.5
 /** A pixel with more alpha than this belongs to the avatar. */
@@ -73,6 +74,7 @@ export class VrmAvatar implements AvatarRenderer {
     VRMUtils.removeUnnecessaryVertices(gltf.scene)
     VRMUtils.combineSkeletons(gltf.scene)
     VRMUtils.rotateVRM0(vrm)
+    softenVroidFaces(vrm)
     // Skinned meshes move away from their bounding boxes, so culling can hide them by mistake.
     vrm.scene.traverse((object) => (object.frustumCulled = false))
     if (vrm.lookAt) vrm.lookAt.target = this.gazeTarget
