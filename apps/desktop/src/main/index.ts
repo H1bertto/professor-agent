@@ -37,7 +37,15 @@ import {
   FileMicrophone,
   SpeechRecorder
 } from './dev-voice'
-import { demoMode, demoProvider, DemoStudent, demoVoice, loadQuestions } from './demo'
+import {
+  DEMO_AVATAR,
+  DEMO_TEACHER_NAME,
+  DEMO_VOICE,
+  demoMode,
+  demoProvider,
+  DemoStudent,
+  loadQuestions
+} from './demo'
 import { KeyVault } from './key-vault'
 import { registerOverlayControls } from './overlay-controls'
 import { createOverlayWindow } from './overlay-window'
@@ -96,20 +104,19 @@ async function start(): Promise<void> {
   const devProvider = devProviderOverride()
   const devVoice = devVoiceOverride()
   const demo = demoMode()
-  const configuration = tutorSettings.configureMessage()
   core.send({
-    ...configuration,
+    ...tutorSettings.configureMessage(),
     ...(devProvider && { provider: devProvider }),
     ...(devVoice && { voice: devVoice }),
-    ...(demo && {
-      provider: demoProvider(coreSocketUrl()),
-      voice: demoVoice(configuration.voice)
-    })
+    ...(demo && { provider: demoProvider(coreSocketUrl()), voice: DEMO_VOICE })
   })
   core.start()
   registerSettingsHandlers(tutorSettings, coreStatus)
 
-  const currentChoice = (): AvatarChoice => devAvatarOverride() ?? settings.get().avatar
+  // Until the student picks another one.
+  let demoAvatar = demo ? DEMO_AVATAR : null
+  const currentChoice = (): AvatarChoice =>
+    devAvatarOverride() ?? demoAvatar ?? settings.get().avatar
   ipcMain.handle(IpcChannel.avatarGet, () => resolveAvatarConfig(currentChoice(), userAvatars))
 
   const overlay = createOverlayWindow(initialOverlayBounds(settings.get().overlayBounds))
@@ -129,6 +136,7 @@ async function start(): Promise<void> {
   })
 
   const selectAvatar = (avatar: AvatarChoice): void => {
+    demoAvatar = null
     settings.update({ avatar })
     sendToOverlay(IpcChannel.avatarChanged, resolveAvatarConfig(avatar, userAvatars))
     tray.refresh()
@@ -277,7 +285,7 @@ async function start(): Promise<void> {
     return null
   }
   const companions = createCompanionWindows(overlay, {
-    teacherName: () => settings.get().persona.name,
+    teacherName: () => (demo ? DEMO_TEACHER_NAME : settings.get().persona.name),
     ask: (question) => tutor.ask(question),
     cancel: () => tutor.cancel()
   })

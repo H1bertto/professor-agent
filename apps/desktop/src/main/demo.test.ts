@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('electron', () => ({ app: { isPackaged: false } }))
 
 import type { Answer } from '../shared/api'
+import { findBuiltinAvatar } from './avatar-library'
 import {
+  DEMO_AVATAR,
   demoMode,
   demoProvider,
   DemoStudent,
@@ -41,6 +43,10 @@ describe('demo options', () => {
   it('points the core at its own demo', () => {
     expect(demoUrl(SOCKET)).toBe('http://127.0.0.1:8765/demo')
     expect(demoProvider(SOCKET).baseUrl).toBe('http://127.0.0.1:8765/demo/v1')
+  })
+
+  it('shows an avatar the app has', () => {
+    expect(findBuiltinAvatar(DEMO_AVATAR.id)).toEqual(DEMO_AVATAR)
   })
 
   it('explains an older core, and refuses a script it does not understand', async () => {

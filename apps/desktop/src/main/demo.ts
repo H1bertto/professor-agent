@@ -1,5 +1,6 @@
 import { app } from 'electron'
 import type { Answer, AskResult, VoiceStatusView } from '../shared/api'
+import type { AvatarChoice } from '../shared/avatar'
 import type { ProviderConfig, VoiceConfig } from '../shared/core-protocol'
 
 // A scripted conversation, to show the app or record a video without an AI provider. The core
@@ -32,9 +33,17 @@ export function demoProvider(socketUrl: string): ProviderConfig {
   }
 }
 
-/** The student's voice settings, with the voice on. */
-export function demoVoice(saved: VoiceConfig): VoiceConfig {
-  return { ...saved, enabled: true, speakAnswers: true }
+// The demo always looks and sounds the same, whatever the settings say: Professora, with Dora's
+// voice in Portuguese and a native voice in English. PROFESSOR_AVATAR still picks another avatar.
+export const DEMO_AVATAR: AvatarChoice = { kind: 'vrm', id: 'builtin:professora' }
+export const DEMO_TEACHER_NAME = 'Professora'
+export const DEMO_VOICE: VoiceConfig = {
+  enabled: true,
+  speakAnswers: true,
+  spokenLanguage: 'auto',
+  englishVoice: 'native',
+  teacherVoice: 'dora',
+  nativeVoice: 'heart'
 }
 
 export async function loadQuestions(
