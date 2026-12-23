@@ -474,7 +474,7 @@ async def test_the_history_keeps_only_what_the_student_heard(
     await session.handle(UserText(id="q2", text="E o for?"))
     await outbox.answer("q2")
 
-    assert assistant_history(fake_provider) == ["Boa pergunta! [interrupted]"]
+    assert assistant_history(fake_provider) == ["Essa é uma boa pergunta! [interrupted]"]
     await session.close()
 
 
@@ -515,7 +515,7 @@ async def test_cutting_off_an_answer_while_its_text_streams(
     await session.handle(UserText(id="q2", text="E o for?"))
     await outbox.answer("q2")
 
-    assert assistant_history(fake_provider) == ["Boa pergunta! [interrupted]"]
+    assert assistant_history(fake_provider) == ["Essa é uma boa pergunta! [interrupted]"]
     await session.close()
 
 
@@ -550,7 +550,7 @@ async def test_speaking_over_the_teacher_in_conversation_mode(
 
     assert SpeechEnd(id="q1", reason="cancelled") in await outbox.until("q1", "speech.end")
     await outbox.answer(turn.id)  # type: ignore[attr-defined]
-    assert assistant_history(fake_provider) == ["Boa pergunta! [interrupted]"]
+    assert assistant_history(fake_provider) == ["Essa é uma boa pergunta! [interrupted]"]
     await session.close()
 
 

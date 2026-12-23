@@ -15,6 +15,7 @@ from typing import Any, Literal
 import numpy as np
 from loguru import logger
 
+from professor_core.bilingual import BilingualSpeech
 from professor_core.markup import TextPiece
 from professor_core.protocol import (
     AudioKind,
@@ -31,7 +32,7 @@ SPEECH_SAMPLE_RATE = 24_000
 TEACHER_VOICE = "pf_dora"
 NATIVE_ENGLISH_VOICE = "af_heart"
 # The voices the settings offer, by the names the protocol uses, and their Kokoro names.
-TEACHER_VOICES = {"dora": "pf_dora", "alex": "pm_alex"}
+KOKORO_TEACHER_VOICES = {"dora": "pf_dora", "alex": "pm_alex"}
 NATIVE_VOICES = {
     "heart": "af_heart",
     "bella": "af_bella",
@@ -45,6 +46,17 @@ KOKORO_LANGUAGES: dict[SpokenLanguage, str] = {"pt": "pt-br", "en": "en-us"}
 FRAME_SAMPLES = SPEECH_SAMPLE_RATE // 5
 # The first sentence may stop at a comma once it is this long, so speech starts sooner.
 FIRST_CLAUSE_MIN_CHARS = 25
+# A shorter sentence, such as "Claro!", waits for the next one, and they go out together. Alone, it
+# ended before the next sentence was ready, which left a long pause after the "!".
+SHORT_SENTENCE_CHARS = 20
+# Kokoro leaves an uneven silence around each part, so it is cut and these pauses replace it.
+QUIET_LEVEL = 0.01
+SENTENCE_PAUSE_S = 0.4
+CLAUSE_PAUSE_S = 0.08
+VOICE_CHANGE_PAUSE_S = 0.04
+# The hiss Kokoro adds to the end of short sentences: at most this long, and found in 20 ms steps.
+MAX_HISS_SAMPLES = SPEECH_SAMPLE_RATE // 4
+HISS_WINDOW = SPEECH_SAMPLE_RATE // 50
 # With the native English voice, only English this long, or a whole English sentence, changes
 # voice. Rendered alone, a short Portuguese piece came out slower and lower (59 ms per phoneme,
 # against 44 in one pass), so single English words stay in the teacher's voice.
@@ -60,6 +72,8 @@ SendAudio = Callable[[bytes], Awaitable[None]]
 _SENTENCE_END = re.compile(r"[.!?…]+[\"')\]]*\s+|\n+")
 _CLAUSE_END = re.compile(r",\s+")
 _HAS_WORDS = re.compile(r"\w")
+# Phonemes that end in a vowel or a nasal, before any punctuation.
+_ENDS_OPEN = re.compile(r"[aeiouyæɐɑəɛɪɔʊʌmnŋɲ]\u0303?[^\w]*$")
 
 
 @dataclass(frozen=True)
@@ -90,8 +104,9 @@ class SentenceSplitter:
 
     def _next_cut(self) -> int | None:
         text = "".join(piece.text for piece in self._pieces)
-        if match := _SENTENCE_END.search(text):
-            return match.end()
+        for match in _SENTENCE_END.finditer(text):
+            if len(text[: match.end()].strip()) >= SHORT_SENTENCE_CHARS:
+                return match.end()
         if self._first and (match := _CLAUSE_END.search(text, FIRST_CLAUSE_MIN_CHARS)):
             return match.end()
         return None
@@ -123,28 +138,49 @@ class SpokenPart:
 
 @dataclass(frozen=True)
 class Voices:
-    """The Kokoro voices of one answer: the teacher's, and the native English one."""
+    """The voices of one answer: the teacher's, and Kokoro's native English one."""
 
     teacher: str = TEACHER_VOICE
     native: str = NATIVE_ENGLISH_VOICE
+    # Set when the teacher's voice is a bilingual one, instead of one of Kokoro's.
+    bilingual: BilingualSpeech | None = None
 
 
 DEFAULT_VOICES = Voices()
 
 
-def voices_for(config: VoiceConfig) -> Voices:
-    return Voices(TEACHER_VOICES[config.teacher_voice], NATIVE_VOICES[config.native_voice])
+def voices_for(config: VoiceConfig, bilingual: BilingualSpeech | None = None) -> Voices:
+    native = NATIVE_VOICES[config.native_voice]
+    if config.teacher_voice in KOKORO_TEACHER_VOICES:
+        return Voices(KOKORO_TEACHER_VOICES[config.teacher_voice], native)
+    if bilingual is None:
+        return Voices(native=native)
+    return Voices(config.teacher_voice, native, bilingual)
 
 
 def render_sentence(
     kokoro: Any, pieces: list[Piece], english_voice: EnglishVoice, voices: Voices = DEFAULT_VOICES
 ) -> list[SpokenPart]:
-    """The audio for one sentence. Blocks while Kokoro runs, so call it from a thread."""
-    pieces = _merge_blank_pieces(pieces)
+    """The audio for what the splitter hands out: a sentence, or a short one and the next.
+
+    Each sentence is rendered on its own, because in one pass Kokoro hardly stops between them.
+    Blocks while Kokoro runs, so call it from a thread.
+    """
+    parts = []
+    rest = _merge_pieces(pieces)
+    while match := _SENTENCE_END.search("".join(piece.text for piece in rest)):
+        sentence, rest = _split_pieces(rest, match.end())
+        parts += _render_one(kokoro, sentence, english_voice, voices)
+    return parts + _render_one(kokoro, rest, english_voice, voices)
+
+
+def _render_one(
+    kokoro: Any, pieces: list[Piece], english_voice: EnglishVoice, voices: Voices
+) -> list[SpokenPart]:
     if not _has_words(pieces):
         return []
     if english_voice == "teacher":
-        return [_in_teacher_voice(kokoro, pieces, voices.teacher)]
+        return [_in_teacher_voice(kokoro, pieces, voices)]
     # The native voice says the longer English runs. Everything between them, short English
     # words included, is one part in the teacher's voice.
     parts = []
@@ -153,21 +189,74 @@ def render_sentence(
         if native:
             text = _text(run)
             samples, _ = kokoro.create(text, voice=voices.native, lang=KOKORO_LANGUAGES["en"])
-            parts.append(SpokenPart(text, "en", samples))
+            parts.append(SpokenPart(text, "en", with_even_pause(samples, text)))
         elif _has_words(run):
-            parts.append(_in_teacher_voice(kokoro, run, voices.teacher))
+            parts.append(_in_teacher_voice(kokoro, run, voices))
     return parts
 
 
-def _in_teacher_voice(kokoro: Any, pieces: list[Piece], voice: str) -> SpokenPart:
+def _in_teacher_voice(kokoro: Any, pieces: list[Piece], voices: Voices) -> SpokenPart:
     """Each piece becomes phonemes in its own language, and they are rendered in one pass, so
     the sentence keeps one rhythm (variant C of the mixed-language spike)."""
+    text = _text(pieces)
+    if voices.bilingual:
+        # Portuguese with some English stays Portuguese, which this model reads well.
+        lang: SpokenLanguage = "pt" if any(piece.lang == "pt" for piece in pieces) else "en"
+        samples = voices.bilingual.say(text, voices.teacher, lang)
+        return SpokenPart(text, _main(pieces), with_even_pause(samples, text))
     phonemes = " ".join(
-        kokoro.tokenizer.phonemize(piece.text, KOKORO_LANGUAGES[piece.lang]).strip()
+        _without_letter_names(
+            kokoro.tokenizer.phonemize(piece.text, KOKORO_LANGUAGES[piece.lang]).strip()
+        )
         for piece in pieces
     )
-    samples, _ = kokoro.create(phonemes, voice=voice, is_phonemes=True)
-    return SpokenPart(_text(pieces), _main(pieces), samples)
+    samples, _ = kokoro.create(phonemes, voice=voices.teacher, is_phonemes=True)
+    samples = without_final_hiss(samples, phonemes)
+    return SpokenPart(text, _main(pieces), with_even_pause(samples, text))
+
+
+def without_final_hiss(samples: np.ndarray, phonemes: str) -> np.ndarray:
+    """Cuts the hiss Kokoro adds after a short sentence, which made "Bora!" sound like "Boras".
+
+    Only after a vowel or a nasal, where no hiss belongs.
+    """
+    if not _ENDS_OPEN.search(phonemes):
+        return samples
+    loud = np.flatnonzero(np.abs(samples) > QUIET_LEVEL)
+    end = int(loud[-1]) + 1 if loud.size else 0
+    first = max(end - MAX_HISS_SAMPLES, HISS_WINDOW)
+    cut = end
+    while cut > first and _is_hiss(samples[cut - HISS_WINDOW : cut]):
+        cut -= HISS_WINDOW // 2
+    if cut == end:
+        return samples
+    kept = samples[:cut].copy()
+    kept[-HISS_WINDOW:] *= np.linspace(1, 0, HISS_WINDOW, dtype=kept.dtype)
+    return kept
+
+
+def _is_hiss(window: np.ndarray) -> bool:
+    """Whether much of the sound is above 3 kHz, where voiced sounds have little."""
+    power = np.abs(np.fft.rfft(window * np.hanning(len(window)))) ** 2
+    high = power[3000 * len(window) // SPEECH_SAMPLE_RATE :].sum()
+    return bool(high > 0.2 * power.sum())
+
+
+def with_even_pause(samples: np.ndarray, text: str) -> np.ndarray:
+    """The speech without the silence around it, and then the pause its last mark asks for."""
+    loud = np.flatnonzero(np.abs(samples) > QUIET_LEVEL)
+    if loud.size == 0:
+        return samples
+    # A little is kept at each side, so soft sounds such as "s" are not cut.
+    margin = SPEECH_SAMPLE_RATE // 50
+    speech = samples[max(loud[0] - margin, 0) : loud[-1] + margin]
+    last = text.rstrip("\"')] ")[-1:]
+    if last in ".!?…":
+        pause = SENTENCE_PAUSE_S
+    else:
+        pause = CLAUSE_PAUSE_S if last in ",:;" else VOICE_CHANGE_PAUSE_S
+    silence = np.zeros(int(pause * SPEECH_SAMPLE_RATE), dtype=samples.dtype)
+    return np.concatenate([speech, silence])
 
 
 def _runs_for_native_voice(pieces: list[Piece]) -> list[tuple[bool, list[Piece]]]:
@@ -192,14 +281,29 @@ def _word_count(pieces: list[Piece]) -> int:
     return sum(1 for word in _text(pieces).split() if _HAS_WORDS.search(word))
 
 
-def _merge_blank_pieces(pieces: list[Piece]) -> list[Piece]:
-    """Joins spaces to the piece before them, so "<en>since</en> <en>for</en>" keeps its space.
+# Said alone, as in "é, sim", espeak reads these as the names of the letters: "e agudo".
+_LETTER_NAMES = {
+    "ˌɛaɡˈudʊ": "ˈɛ",
+    "ˌaɡrˈavi": "ˈa",
+    "ˌɔsirkũŋflˈɛksʊ": "ˈo",
+}
 
-    Each part's text is then a piece of the answer as the bubble shows it, for the subtitles.
+
+def _without_letter_names(phonemes: str) -> str:
+    for name, sound in _LETTER_NAMES.items():
+        phonemes = phonemes.replace(name, sound)
+    return phonemes
+
+
+def _merge_pieces(pieces: list[Piece]) -> list[Piece]:
+    """Joins the pieces of one language that follow each other, and spaces to the piece before.
+
+    The model streams a word or less at a time. Turned into phonemes one by one, every word came
+    out stressed, as if read from a list, and "é" became the name of the letter, "e agudo".
     """
     merged: list[Piece] = []
     for piece in pieces:
-        if piece.text.strip():
+        if piece.text.strip() and not (merged and merged[-1].lang == piece.lang):
             merged.append(piece)
         elif merged:
             merged[-1] = Piece(merged[-1].text + piece.text, merged[-1].lang)

@@ -45,7 +45,9 @@ const api: ProfessorApi = {
   ask: {
     ask: (text) => ipcRenderer.invoke(IpcChannel.askSubmit, text),
     close: () => ipcRenderer.send(IpcChannel.askClose),
-    onOpened: (listener) => subscribe(IpcChannel.askOpened, listener)
+    onOpened: (listener) => subscribe(IpcChannel.askOpened, listener),
+    onTyping: (listener) => subscribe(IpcChannel.askTyping, listener),
+    onVoice: (listener) => subscribe(IpcChannel.askVoice, listener)
   },
   bubble: {
     onAnswer: (listener) => subscribe(IpcChannel.bubbleAnswer, listener),

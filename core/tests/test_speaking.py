@@ -1,10 +1,12 @@
 import asyncio
+from types import SimpleNamespace
 from typing import Any, get_args
 
 import numpy as np
 import pytest
 from voice_fakes import FakeKokoro
 
+from professor_core.bilingual import BILINGUAL_VOICES, BilingualSpeech
 from professor_core.markup import TextPiece
 from professor_core.protocol import (
     VOICE_OFF,
@@ -19,10 +21,12 @@ from professor_core.protocol import (
 )
 from professor_core.speaking import (
     FRAME_SAMPLES,
+    HISS_WINDOW,
+    KOKORO_TEACHER_VOICES,
     NATIVE_ENGLISH_VOICE,
     NATIVE_VOICES,
+    SPEECH_SAMPLE_RATE,
     TEACHER_VOICE,
-    TEACHER_VOICES,
     Piece,
     SentenceSplitter,
     Speaker,
@@ -31,6 +35,8 @@ from professor_core.speaking import (
     pcm_frames,
     render_sentence,
     voices_for,
+    with_even_pause,
+    without_final_hiss,
 )
 
 
@@ -40,13 +46,55 @@ def texts(sentences: list[list[Piece]]) -> list[str]:
 
 def test_hands_out_whole_sentences_as_the_text_streams() -> None:
     splitter = SentenceSplitter()
-    text = "Boa pergunta! Usamos since. O resto"
+    text = "Essa é uma boa pergunta! Usamos since em inglês. O resto"
     sentences: list[list[Piece]] = []
     for letter in text:
         sentences += splitter.feed([Piece(letter, "pt")])
 
-    assert texts(sentences) == ["Boa pergunta! ", "Usamos since. "]
+    assert texts(sentences) == ["Essa é uma boa pergunta! ", "Usamos since em inglês. "]
     assert texts([splitter.flush()]) == ["O resto"]
+
+
+def test_a_short_sentence_is_said_with_the_next_one() -> None:
+    splitter = SentenceSplitter()
+    assert splitter.feed([Piece("Claro! ", "pt")]) == []
+    assert texts(splitter.feed([Piece("Usamos since aqui. ", "pt")])) == [
+        "Claro! Usamos since aqui. "
+    ]
+    # It does not wait for ever.
+    splitter.feed([Piece("Tchau!", "pt")])
+    assert texts([splitter.flush()]) == ["Tchau!"]
+
+
+def test_sentences_that_go_out_together_keep_a_pause_between_them() -> None:
+    kokoro = FakeKokoro()
+    parts = render_sentence(kokoro, [Piece("Claro! Usamos since aqui. ", "pt")], "teacher")
+    assert [part.text for part in parts] == ["Claro!", "Usamos since aqui."]
+
+
+def test_cuts_the_hiss_after_a_vowel_only() -> None:
+    time = np.arange(SPEECH_SAMPLE_RATE // 2) / SPEECH_SAMPLE_RATE
+    vowel = (0.3 * np.sin(2 * np.pi * 200 * time)).astype(np.float32)
+    hiss = (0.05 * np.sin(2 * np.pi * 6000 * time[:2400])).astype(np.float32)
+    said = np.concatenate([vowel, hiss])
+
+    assert abs(len(without_final_hiss(said, "bˈɔɾæ!")) - len(vowel)) <= HISS_WINDOW
+    assert len(without_final_hiss(said, "nˈɔsʊs livɾʊs.")) == len(said)
+    assert len(without_final_hiss(vowel, "bˈɔɾæ!")) == len(vowel)
+
+
+def test_an_even_pause_replaces_the_silence_around_the_speech() -> None:
+    speech = np.full(SPEECH_SAMPLE_RATE, 0.5, dtype=np.float32)
+    silence = np.zeros(SPEECH_SAMPLE_RATE, dtype=np.float32)
+    said = np.concatenate([silence, speech, silence])
+
+    def seconds(text: str) -> float:
+        return round(len(with_even_pause(said, text)) / SPEECH_SAMPLE_RATE, 1)
+
+    assert seconds("Claro!") == 1.4
+    assert seconds("Por exemplo:") == 1.1
+    assert seconds("Usamos") == 1.1
+    assert len(with_even_pause(silence, "...")) == len(silence)
 
 
 def test_keeps_numbers_and_languages_together() -> None:
@@ -73,7 +121,7 @@ def test_the_first_sentence_can_stop_at_a_long_first_clause() -> None:
 
 def test_drops_a_leftover_without_words() -> None:
     splitter = SentenceSplitter()
-    splitter.feed([Piece("Ótimo! ", "pt")])
+    splitter.feed([Piece("Essa foi uma ótima pergunta! ", "pt")])
     splitter.feed([Piece(" ", "pt")])
     assert splitter.flush() == []
 
@@ -93,6 +141,20 @@ def test_the_teachers_voice_renders_a_mixed_sentence_in_one_pass() -> None:
         }
     ]
     assert [(part.text, part.lang) for part in parts] == [("Usamos since aqui.", "pt")]
+
+
+def test_words_that_stream_one_by_one_are_pronounced_together() -> None:
+    kokoro = FakeKokoro()
+    words = ["Agora ", "é ", "com ", "você."]
+    render_sentence(kokoro, [Piece(word, "pt") for word in words], "teacher")
+    assert [call["text"] for call in kokoro.calls] == ["<pt-br:Agora é com você.>"]
+
+
+def test_an_accented_letter_alone_is_not_read_as_its_name() -> None:
+    kokoro = FakeKokoro()
+    kokoro.tokenizer = SimpleNamespace(phonemize=lambda text, lang: "ˌɛaɡˈudʊ, sˈiŋ")
+    render_sentence(kokoro, [Piece("É, sim", "pt")], "teacher")
+    assert [call["text"] for call in kokoro.calls] == ["ˈɛ, sˈiŋ"]
 
 
 def test_the_native_voice_says_longer_english_runs() -> None:
@@ -149,9 +211,7 @@ def test_a_space_between_two_english_spans_is_kept() -> None:
 
     native = FakeKokoro()
     parts = render_sentence(native, sentence, "native")
-    assert [call["text"] for call in native.calls] == [
-        "<en-us:since> <en-us:for> <pt-br:são diferentes.>"
-    ]
+    assert [call["text"] for call in native.calls] == ["<en-us:since for> <pt-br:são diferentes.>"]
     assert [part.text for part in parts] == ["since for são diferentes."]
 
     teacher = FakeKokoro()
@@ -172,8 +232,58 @@ def test_speaks_with_the_chosen_voices() -> None:
     assert [call["voice"] for call in native.calls] == ["pm_alex", "am_michael"]
 
 
-def test_every_voice_in_the_protocol_has_a_kokoro_voice() -> None:
-    assert set(TEACHER_VOICES) == set(get_args(TeacherVoice))
+def bilingual_speech() -> tuple[BilingualSpeech, list[dict[str, Any]]]:
+    calls: list[dict[str, Any]] = []
+
+    class FakeSupertonic:
+        sample_rate = 44_100
+        model = SimpleNamespace(
+            text_processor=SimpleNamespace(
+                validate_text=lambda text: ("→" not in text, [c for c in "→" if c in text])
+            )
+        )
+
+        def get_voice_style(self, name: str) -> str:
+            return name
+
+        def synthesize(self, text: str, **options: Any) -> tuple[np.ndarray, np.ndarray]:
+            calls.append({"text": text, **options})
+            return np.full((1, 44_100), 0.5, dtype=np.float32), np.array([1.0])
+
+    return BilingualSpeech(FakeSupertonic(), SPEECH_SAMPLE_RATE), calls
+
+
+def test_a_bilingual_voice_says_a_mixed_sentence_in_one_pass() -> None:
+    speech, calls = bilingual_speech()
+    voices = voices_for(VOICE_OFF.model_copy(update={"teacher_voice": "f3"}), speech)
+    sentence = [Piece("Usamos → ", "pt"), Piece("a piece of cake", "en"), Piece(" aqui.", "pt")]
+
+    parts = render_sentence(FakeKokoro(), sentence, "teacher", voices)
+
+    # The model refuses characters it does not know, so they are left out of the speech only.
+    assert [(call["text"], call["voice_style"], call["lang"]) for call in calls] == [
+        ("Usamos   a piece of cake aqui.", "F3", "pt")
+    ]
+    assert [part.text for part in parts] == ["Usamos → a piece of cake aqui."]
+    # One second of speech at the rate the app plays, and the pause after it.
+    assert abs(len(parts[0].samples) / SPEECH_SAMPLE_RATE - 1.4) < 0.05
+
+    render_sentence(FakeKokoro(), [Piece("Great job!", "en")], "teacher", voices)
+    assert calls[-1]["lang"] == "en"
+
+
+def test_a_bilingual_voice_can_still_leave_english_to_a_native_one() -> None:
+    speech, calls = bilingual_speech()
+    kokoro = FakeKokoro()
+    voices = voices_for(VOICE_OFF.model_copy(update={"teacher_voice": "m2"}), speech)
+    sentence = [Piece("Em inglês dizemos ", "pt"), Piece("I have been living here", "en")]
+    render_sentence(kokoro, sentence, "native", voices)
+    assert [call["voice_style"] for call in calls] == ["M2"]
+    assert [call["voice"] for call in kokoro.calls] == [NATIVE_ENGLISH_VOICE]
+
+
+def test_every_voice_in_the_protocol_exists() -> None:
+    assert {*KOKORO_TEACHER_VOICES, *BILINGUAL_VOICES} == set(get_args(TeacherVoice))
     assert set(NATIVE_VOICES) == set(get_args(NativeVoice))
     config = VOICE_OFF.model_copy(update={"teacher_voice": "alex", "native_voice": "puck"})
     assert voices_for(config) == Voices(teacher="pm_alex", native="am_puck")
@@ -216,7 +326,7 @@ def speaker(wire: Wire, kokoro: FakeKokoro, english_voice: str = "teacher") -> S
 async def test_speaks_each_sentence_with_its_subtitle_first() -> None:
     wire = Wire()
     voice = speaker(wire, FakeKokoro())
-    voice.add([TextPiece("Boa pergunta! Usamos ", None), TextPiece("since", "en")])
+    voice.add([TextPiece("Essa é uma boa pergunta! Usamos ", None), TextPiece("since", "en")])
     voice.add([TextPiece(".", None)])
     voice.finish()
     await voice.done()
@@ -226,7 +336,7 @@ async def test_speaks_each_sentence_with_its_subtitle_first() -> None:
     assert kinds[-1] == "speech.end"
     segments = [item for item in wire.sent if isinstance(item, SpeechSegment)]
     assert [(s.index, s.text, s.lang) for s in segments] == [
-        (0, "Boa pergunta!", "pt"),
+        (0, "Essa é uma boa pergunta!", "pt"),
         (1, "Usamos since.", "pt"),
     ]
     # Audio follows the segment it belongs to.

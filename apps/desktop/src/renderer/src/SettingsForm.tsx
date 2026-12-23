@@ -273,7 +273,7 @@ export function SettingsForm({
         <p className="hint">
           Press Ctrl+Shift with the key below Esc to ask out loud, and press it again to stop.
           Speech runs on this computer, and only the text of your question goes to the AI provider.
-          The first time, voice downloads about 2 GB of speech models.
+          The first time, voice downloads about 2.4 GB of speech models.
         </p>
 
         {form.voice.enabled && (

@@ -13,7 +13,7 @@ import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 
-REPLY = "[happy] Boa pergunta! Usamos <en>since</en> para o ponto de partida."
+REPLY = "[happy] Essa é uma boa pergunta! Usamos <en>since</en> para o ponto de partida."
 ANTHROPIC_MODELS = ["claude-opus-5", "claude-haiku-4-5"]
 OPENAI_MODELS = ["gpt-fake", "a-fake-model"]
 MODEL_MAX_TOKENS = 32_000

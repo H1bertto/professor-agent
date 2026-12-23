@@ -17,6 +17,10 @@ export interface CompanionOptions {
 export interface CompanionWindows {
   /** Opens the question box beside the avatar, or closes it if it is open. */
   toggleAsk(): void
+  /** Shows the question box with this text, for the demo. `null` closes it. */
+  typeQuestion(text: string | null): void
+  /** Plays the student's voice in the question box, for the demo. */
+  sayQuestion(wav: Uint8Array): void
   showAnswer(answer: Answer): void
   /** For the development captures in debug-capture.ts. */
   readonly bubbleWindow: BrowserWindow
@@ -105,8 +109,25 @@ export function createCompanionWindows(
     bubble.hide()
   })
 
+  const typeQuestion = (text: string | null): void => {
+    if (ask.isDestroyed()) return
+    if (text !== null && !ask.isVisible()) {
+      if (!overlay.isVisible()) overlay.showInactive()
+      place()
+      // It does not take the focus, so it stays open while another app records the screen.
+      ask.showInactive()
+      ask.webContents.send(IpcChannel.askOpened, { teacherName: options.teacherName() })
+    }
+    ask.webContents.send(IpcChannel.askTyping, text ?? '')
+    if (text === null) ask.hide()
+  }
+
   return {
     toggleAsk,
+    typeQuestion,
+    sayQuestion: (wav) => {
+      if (!ask.isDestroyed()) ask.webContents.send(IpcChannel.askVoice, wav)
+    },
     bubbleWindow: bubble,
     showAnswer: (answer) => {
       if (bubble.isDestroyed()) return
@@ -147,7 +168,9 @@ function createWindow(
     focusable,
     webPreferences: {
       preload: PRELOAD_PATH,
-      sandbox: true
+      sandbox: true,
+      // The demo plays the student's voice without a click.
+      autoplayPolicy: 'no-user-gesture-required'
     }
   })
   window.setAlwaysOnTop(true, 'screen-saver')

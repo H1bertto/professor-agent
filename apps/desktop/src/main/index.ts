@@ -37,6 +37,17 @@ import {
   FileMicrophone,
   SpeechRecorder
 } from './dev-voice'
+import {
+  DEMO_AVATAR,
+  DEMO_TEACHER_NAME,
+  demoMode,
+  demoProvider,
+  DemoStudent,
+  demoStudentVoice,
+  demoVoice,
+  loadQuestions,
+  loadVoices
+} from './demo'
 import { KeyVault } from './key-vault'
 import { registerOverlayControls } from './overlay-controls'
 import { createOverlayWindow } from './overlay-window'
@@ -56,6 +67,7 @@ applyDevProfile()
 
 // A second copy of the app would put a second avatar on the screen.
 if (!app.requestSingleInstanceLock()) {
+  if (demoMode()) console.log('Professor Agent is already open. Quit it first, in the tray menu.')
   app.quit()
 } else {
   app.whenReady().then(start)
@@ -93,15 +105,20 @@ async function start(): Promise<void> {
   // The client keeps this until the core is ready, and sends it again after every reconnection.
   const devProvider = devProviderOverride()
   const devVoice = devVoiceOverride()
+  const demo = demoMode()
   core.send({
     ...tutorSettings.configureMessage(),
     ...(devProvider && { provider: devProvider }),
-    ...(devVoice && { voice: devVoice })
+    ...(devVoice && { voice: devVoice }),
+    ...(demo && { provider: demoProvider(coreSocketUrl()), voice: demoVoice() })
   })
   core.start()
   registerSettingsHandlers(tutorSettings, coreStatus)
 
-  const currentChoice = (): AvatarChoice => devAvatarOverride() ?? settings.get().avatar
+  // Until the student picks another one.
+  let demoAvatar = demo ? DEMO_AVATAR : null
+  const currentChoice = (): AvatarChoice =>
+    devAvatarOverride() ?? demoAvatar ?? settings.get().avatar
   ipcMain.handle(IpcChannel.avatarGet, () => resolveAvatarConfig(currentChoice(), userAvatars))
 
   const overlay = createOverlayWindow(initialOverlayBounds(settings.get().overlayBounds))
@@ -121,6 +138,7 @@ async function start(): Promise<void> {
   })
 
   const selectAvatar = (avatar: AvatarChoice): void => {
+    demoAvatar = null
     settings.update({ avatar })
     sendToOverlay(IpcChannel.avatarChanged, resolveAvatarConfig(avatar, userAvatars))
     tray.refresh()
@@ -184,8 +202,22 @@ async function start(): Promise<void> {
   const fileMicrophone = await FileMicrophone.load()
   const speechRecorder = SpeechRecorder.fromEnv()
   let devTalkPending = devTalkRequested()
+  const demoStudent =
+    demo === 'typed'
+      ? new DemoStudent({
+          loadQuestions: () => loadQuestions(coreSocketUrl()),
+          loadVoices: (count) => loadVoices(coreSocketUrl(), count, demoStudentVoice()),
+          type: (text) => companions.typeQuestion(text),
+          say: (wav) => companions.sayQuestion(wav),
+          ask: (question) => tutor.ask(question),
+          log: (text) => console.log(text)
+        })
+      : null
   const tutor = new Tutor(core, {
-    answer: (answer) => companions.showAnswer(answer),
+    answer: (answer) => {
+      companions.showAnswer(answer)
+      demoStudent?.answer(answer)
+    },
     pose: setPose,
     microphone: (on) => {
       if (fileMicrophone) fileMicrophone.set(on, (pcm) => tutor.hear(pcm))
@@ -201,6 +233,7 @@ async function start(): Promise<void> {
     },
     voiceStatus: (status) => {
       sendToSettingsWindow(IpcChannel.voiceStatusChanged, status)
+      demoStudent?.voiceStatus(status)
       if (devTalkPending && status.state === 'ready') {
         devTalkPending = false
         setTimeout(() => talk(), 1000)
@@ -256,7 +289,7 @@ async function start(): Promise<void> {
     return null
   }
   const companions = createCompanionWindows(overlay, {
-    teacherName: () => settings.get().persona.name,
+    teacherName: () => (demo ? DEMO_TEACHER_NAME : settings.get().persona.name),
     ask: (question) => tutor.ask(question),
     cancel: () => tutor.cancel()
   })
@@ -313,7 +346,8 @@ async function start(): Promise<void> {
   const startingTalk = settings.get().talk
   const hotkeyProblem = setTalkHotkey(startingTalk.hotkey)
   if (hotkeyProblem) console.warn(`${hotkeyProblem} (${startingTalk.hotkey})`)
-  applyConversation(startingTalk)
+  // An open microphone would interrupt the typed demo.
+  if (demo !== 'typed') applyConversation(startingTalk)
   if (devConversationRequested()) tutor.setConversation(true, 0)
 
   app.on('second-instance', () => {
@@ -327,6 +361,7 @@ async function start(): Promise<void> {
     if (settingsSaved) return
     event.preventDefault()
     stopCursorTracking()
+    demoStudent?.stop()
     core.stop()
     globalShortcut.unregisterAll()
     settings.flush().finally(() => {

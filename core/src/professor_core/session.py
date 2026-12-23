@@ -470,16 +470,16 @@ class Session:
 
     def _start_speaking(self, response_id: str) -> None:
         language = self._question_languages.pop(response_id, self._last_language)
-        kokoro = self._voice.models.kokoro if self._voice and self._voice.models else None
+        models = self._voice.models if self._voice else None
         voice = self._configuration.voice if self._configuration else None
-        if not (voice and voice.enabled and voice.speak_answers and kokoro and self._send_audio):
+        if not (voice and voice.enabled and voice.speak_answers and models and self._send_audio):
             return
         speaker = self._speakers[response_id] = Speaker(
             response_id,
-            kokoro,
+            models.kokoro,
             main_language=language,
             english_voice=voice.english_voice,
-            voices=voices_for(voice),
+            voices=voices_for(voice, models.bilingual),
             send=self._send,
             send_audio=self._send_audio,
         )

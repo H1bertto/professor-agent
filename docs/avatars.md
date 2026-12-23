@@ -15,7 +15,7 @@ Professor Agent shows either a 3D avatar (VRM) or a 2D avatar (PNGTuber). Pick o
 | Theo | 2D (PNGTuber) | Professor Agent contributors | MIT |
 | Chalk | 2D (PNGTuber) | Professor Agent contributors | MIT |
 
-Professora is the default, to match Dora, the default teacher voice. For Alex, the other teacher voice, pick Professor.
+Professora is the default, to match F3, the default teacher voice. For M1, the recommended male voice, pick Professor.
 
 Hoot is the project mascot, an owl teacher with round glasses and a graduation cap. Hoot, Lia, Theo, and Chalk are drawn by code, so they have no license questions:
 
